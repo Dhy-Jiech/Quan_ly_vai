@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thiết kế Wireframe React Native &amp; Cơ sở dữ liệu SQLite — Ứng dụng Tính Vải Tiệm Đệm Ghế</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+/*
+  Utilitarian · Technical Specification (React Native Wireframe & SQLite Schema)
+  Hero: Compact answer-first hero with inline architectural summary metrics
+  Section order: Navigation Architecture → Wireframes (Order Flow → Item & Calculation → Catalog/History/Backup) → Screen Spec Table → SQLite ERD & Data Dictionary → SQLite DDL & JSON Backup → Indexing, Transactions & Migration
+  Fonts: Plus Jakarta Sans (headline, callout, body) · JetBrains Mono (SQL, JSON, schema identifiers, SVG ticks)
+  Palette: Crisp technical white (#FFFFFF) · Charcoal ink (#0F172A / #334155 / #475569) · Cobalt accent (#1D4ED8 / #1E3A8A) · Deep Teal secondary (#0F766E / #115E59)
+  Image radius: 0px (technical SVGs)
+  Emphasis moment: Compact architectural metric strip in hero
+  Signature element: Full-width multi-device Android React Native SVG wireframes + SVG SQLite ERD
+  Chart/Visual types: Navigation flow SVG, 3 multi-screen React Native wireframe SVGs, 1 SQLite ERD SVG
+*/
+
+:root {
+  --paper: #FFFFFF;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --mute: #475569;
+  --hair: #CBD5E1;
+  --accent: #1D4ED8;
+  --accent-text: #1E3A8A;
+  --accent-2: #0F766E;
+  --accent-2-text: #115E59;
+  --band-bg: #F4F6F8;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.65;
+  color: var(--ink);
+  background: var(--paper);
+  padding: 56px clamp(24px, 8vw, 108px) 88px;
+}
+
+.page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Typography */
+h1 {
+  font-size: clamp(36px, 4.2vw, 52px);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin: 0 0 18px;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0 0 16px;
+  text-wrap: balance;
+}
+
+h3 {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  margin: 28px 0 10px;
+}
+
+p {
+  margin: 0 0 16px;
+  font-size: 16px;
+  color: var(--ink2);
+  max-width: 68ch;
+}
+
+.deck {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ink2);
+  max-width: 66ch;
+  margin: 0 0 32px;
+}
+
+strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13.5px;
+  color: var(--accent-text);
+  background: #F1F5F9;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* Sections & Grid */
+.sec {
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid var(--hair);
+}
+
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.col-4 { grid-column: span 4; }
+.col-5 { grid-column: span 5; }
+.col-6 { grid-column: span 6; }
+.col-7 { grid-column: span 7; }
+.col-8 { grid-column: span 8; }
+.col-12 { grid-column: span 12; }
+
+/* Hero Metric Strip (Open canvas, hairline dividers only) */
+.metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  padding: 24px 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 40px;
+}
+
+.metric-num {
+  font-size: clamp(32px, 3.6vw, 44px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 6px;
+}
+
+.metric-desc {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--mute);
+}
+
+/* Lists */
+ul, ol {
+  margin: 0 0 20px;
+  padding-left: 20px;
+  max-width: 68ch;
+  color: var(--ink2);
+}
+
+li {
+  margin-bottom: 8px;
+  font-size: 15.5px;
+}
+
+.spec-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 24px;
+}
+
+.spec-col {
+  border-top: 1px solid var(--hair);
+  padding-top: 16px;
+}
+
+.spec-col h3 {
+  margin-top: 0;
+  font-size: 17px;
+  color: var(--accent-text);
+}
+
+.spec-col p {
+  font-size: 15px;
+  margin-bottom: 0;
+}
+
+/* Figures & SVGs */
+figure {
+  margin: 32px 0;
+  padding: 0;
+}
+
+.fig-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 14px;
+  line-height: 1.35;
+}
+
+figcaption {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--mute);
+  margin-top: 12px;
+  max-width: 78ch;
+}
+
+figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Open Tables (max 3) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 24px 0 8px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  text-align: left;
+}
+
+thead th {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 10px 12px 10px 0;
+  border-bottom: 2px solid var(--ink);
+  vertical-align: bottom;
+}
+
+tbody td {
+  padding: 12px 12px 12px 0;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink2);
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+tbody tr:last-child td {
+  border-bottom: 1px solid var(--ink);
+}
+
+.num, .mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.tag-accent {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.tag-teal {
+  color: var(--accent-2-text);
+  font-weight: 600;
+}
+
+/* Code Blocks (Open hairline style, no box card) */
+pre {
+  margin: 18px 0 28px;
+  padding: 4px 0 4px 20px;
+  border-left: 3px solid var(--accent);
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: transparent;
+}
+
+pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* Full-bleed Band (max 1) */
+.full-band {
+  margin: 64px calc(-1 * clamp(24px, 8vw, 108px));
+  padding: 48px clamp(24px, 8vw, 108px);
+  background: var(--band-bg);
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+
+.full-band-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Callout / Pull Quote */
+.callout {
+  margin: 36px 0;
+  padding-left: 24px;
+  border-left: 4px solid var(--accent-2);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+  max-width: 54ch;
+}
+
+/* Responsive */
+@media (max-width: 860px) {
+  .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spec-cols { grid-template-columns: 1fr; }
+  .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: span 12; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HERO -->
+  <header>
+    <h1>Thiết kế Wireframe React Native và Cơ sở dữ liệu SQLite cho Ứng dụng Tính Vải Tiệm Đệm Ghế</h1>
+    <p class="deck">
+      Bản thiết kế kỹ thuật chi tiết bám sát URD v0.1 và SRS v0.1 cho ứng dụng Android chạy hoàn toàn offline (React Native + Expo + <code>expo-sqlite</code>). Tập trung vào thao tác một tay ngoài xưởng, kiểm soát sai số làm tròn 0,1 m, và bảo toàn lịch sử tính bằng bản chụp bất biến.
+    </p>
+
+    <div class="metrics-strip">
+      <div>
+        <div class="metric-num">5 Tab · 8 Màn</div>
+        <div class="metric-desc">Điều hướng thanh dưới gồm Đơn, Vải, Khách, Lịch sử, Cài đặt; tối đa 3 chạm từ trang chủ tới phiếu Zalo.</div>
+      </div>
+      <div>
+        <div class="metric-num">≥ 16sp · 48dp</div>
+        <div class="metric-desc">Cỡ chữ tối thiểu 16sp và vùng chạm tối thiểu 48dp đáp ứng NFR-05 dùng một tay tại xưởng cắt.</div>
+      </div>
+      <div>
+        <div class="metric-num">5 + 1 Bảng</div>
+        <div class="metric-desc">5 bảng lõi theo SRS (<code>vai</code>, <code>khach_hang</code>, <code>don_hang</code>, <code>hang_muc</code>, <code>lan_tinh</code>) và bảng <code>cai_dat</code> lưu mốc sao lưu.</div>
+      </div>
+      <div>
+        <div class="metric-num">&lt; 200 ms</div>
+        <div class="metric-desc">Tính 30 hạng mục tức thời bằng module thuần; mở danh sách 1.000 đơn dưới 1 giây nhờ WAL và 8 chỉ mục.</div>
+      </div>
+    </div>
+
+    <div class="grid-12">
+      <div class="col-7">
+        <p>
+          <strong>Kiến trúc tách biệt 3 lớp (SRS 2.2):</strong> Lớp giao diện React Native chỉ quản lý trạng thái biểu mẫu và định dạng hiển thị dấu phẩy thập phân (ví dụ <code>4,6 m</code>); lớp nghiệp vụ tính toán là module TypeScript thuần không phụ thuộc UI hay SQLite (dễ chạy kiểm thử đơn vị TC-01 đến TC-10); lớp dữ liệu đóng gói toàn bộ truy vấn <code>expo-sqlite</code>, giao dịch nguyên tử và sao lưu JSON.
+        </p>
+      </div>
+      <div class="col-5">
+        <p>
+          <strong>Quy ước nhập liệu thực địa:</strong> Mọi ô kích thước dùng bàn phím số <code>decimal-pad</code>, tự chuẩn hóa cả dấu phẩy <code>,</code> và dấu chấm <code>.</code> thành số thực chuẩn trước khi lưu đơn vị <code>cm</code>.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: NAVIGATION ARCHITECTURE -->
+  <section class="sec">
+    <h2>Kiến trúc điều hướng 5 tab rút ngắn luồng đo đạc đến gửi phiếu Zalo còn 4 bước</h2>
+    <p>
+      Chủ tiệm và thợ cắt dùng chung ứng dụng không đăng nhập (SRS 2.3), nên màn hình mặc định là <strong>Danh sách đơn</strong> để thợ mở xem kích thước hoặc đổi trạng thái <em>Chưa cắt ⇄ Đã cắt</em> ngay chỉ bằng một chạm (FR-DON-05). Khi đo đạc tại nhà khách, chủ tiệm bấm nút nổi <code>+ Tạo đơn</code> để đi thẳng qua chuỗi 3 màn hình: thông tin đơn → hạng mục kích thước → kết quả tính &amp; sao chép Zalo.
+    </p>
+
+    <figure>
+      <div class="fig-title">Thanh điều hướng dưới tách rõ 5 phân hệ, gom luồng tạo đơn và tính vải thành một stack tuyến tính</div>
+      <svg viewBox="0 0 880 320" width="100%" role="img" aria-label="Sơ đồ điều hướng React Navigation với 5 tab chính và luồng tạo đơn">
+        <defs>
+          <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+          </marker>
+          <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+        </defs>
+
+        <!-- Bottom Tab Bar Container -->
+        <rect x="20" y="236" width="840" height="62" rx="8" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+        <text x="40" y="258" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#475569">BottomTabNavigator (React Navigation / Expo Router)</text>
+
+        <!-- 5 Tabs -->
+        <rect x="36" y="266" width="150" height="24" rx="4" fill="#1E3A8A"/>
+        <text x="111" y="282" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">1. Đơn (Mặc định)</text>
+
+        <rect x="200" y="266" width="146" height="24" rx="4" fill="#E2E8F0"/>
+        <text x="273" y="282" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#0F172A">2. Vải</text>
+
+        <rect x="360" y="266" width="146" height="24" rx="4" fill="#E2E8F0"/>
+        <text x="433" y="282" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#0F172A">3. Khách</text>
+
+        <rect x="520" y="266" width="156" height="24" rx="4" fill="#E2E8F0"/>
+        <text x="598" y="282" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#0F172A">4. Lịch sử</text>
+
+        <rect x="690" y="266" width="154" height="24" rx="4" fill="#E2E8F0"/>
+        <text x="767" y="282" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#0F172A">5. Cài đặt</text>
+
+        <!-- Main Order Stack Flow (Top Row) -->
+        <rect x="20" y="24" width="176" height="76" rx="6" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+        <text x="108" y="48" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="700" fill="#1E3A8A">Danh sách đơn</text>
+        <text x="108" y="68" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Tìm khách · Lọc trạng thái</text>
+        <text x="108" y="86" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Đổi Chưa cắt ⇄ Đã cắt</text>
+
+        <line x1="196" y1="62" x2="236" y2="62" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+        <rect x="242" y="24" width="182" height="76" rx="6" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+        <text x="333" y="48" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="700" fill="#1E3A8A">Tạo / Sửa đơn</text>
+        <text x="333" y="68" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Khách (+thêm nhanh) · Vải</text>
+        <text x="333" y="86" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Khổ lô · k · Hao hụt · Dự phòng</text>
+
+        <line x1="424" y1="62" x2="464" y2="62" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+        <rect x="470" y="24" width="182" height="76" rx="6" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+        <text x="561" y="48" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="700" fill="#1E3A8A">Hạng mục</text>
+        <text x="561" y="68" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Mẫu Bộ liền / Bộ rời / Lẻ</text>
+        <text x="561" y="86" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Form HỘP · Văng L · GỐI</text>
+
+        <line x1="652" y1="62" x2="692" y2="62" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+        <rect x="698" y="24" width="162" height="76" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+        <text x="779" y="48" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="700" fill="#115E59">Kết quả tính</text>
+        <text x="779" y="68" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Mét cần mua · So sánh khổ</text>
+        <text x="779" y="86" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Lưu bản chụp · Phiếu Zalo</text>
+
+        <!-- Secondary Tab Screens (Middle Row) -->
+        <rect x="200" y="142" width="146" height="60" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+        <text x="273" y="166" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Danh mục vải</text>
+        <text x="273" y="186" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Thêm · Sửa · Ẩn/Xóa</text>
+
+        <rect x="360" y="142" width="146" height="60" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+        <text x="433" y="166" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Khách hàng</text>
+        <text x="433" y="186" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Tìm · Thêm · Sửa tên</text>
+
+        <rect x="520" y="142" width="156" height="60" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+        <text x="598" y="166" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Lịch sử tính</text>
+        <text x="598" y="186" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Chi tiết · Dùng lại</text>
+
+        <rect x="690" y="142" width="154" height="60" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+        <text x="767" y="166" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Sao lưu / Phục hồi</text>
+        <text x="767" y="186" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Xuất JSON · Nhập đè</text>
+
+        <!-- Connectors from Tabs to Stacks -->
+        <line x1="108" y1="236" x2="108" y2="106" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+        <line x1="273" y1="236" x2="273" y2="208" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-slate)"/>
+        <line x1="433" y1="236" x2="433" y2="208" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-slate)"/>
+        <line x1="598" y1="236" x2="598" y2="208" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-slate)"/>
+        <line x1="767" y1="236" x2="767" y2="208" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-slate)"/>
+
+        <!-- Reuse arrow from Lich su back to Tao/Sua don -->
+        <path d="M 598 142 L 598 122 L 333 122 L 333 106" fill="none" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr-slate)"/>
+        <text x="466" y="116" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="600" fill="#115E59">Dùng lại bản chụp (FR-LS-03)</text>
+      </svg>
+      <figcaption>Cấu trúc điều hướng theo SRS mục 6.1 và 6.2. Mũi tên nét đứt thể hiện luồng nạp lại bản chụp từ Lịch sử tính vào đơn mà không làm thay đổi bản ghi lịch sử gốc.</figcaption>
+    </figure>
+  </section>
+
+  <!-- SECTION 2: WIREFRAMES — ORDER LIST & CREATE/EDIT ORDER -->
+  <section class="sec">
+    <h2>Màn hình Danh sách đơn và Tạo đơn ưu tiên thao tác một tay tại xưởng</h2>
+    <p>
+      Ở màn hình <strong>Danh sách đơn</strong> (trái), mọi thông tin quan trọng nhất với thợ cắt và chủ tiệm—tên khách, loại/màu vải, số mét cần mua—được sắp theo thứ bậc kích thước rõ ràng. Nút chuyển trạng thái <em>Chưa cắt / Đã cắt</em> đặt ngay bên phải từng dòng với chiều cao chạm 48dp để thợ đánh dấu tức thì mà không phải mở sâu vào chi tiết. Ở màn hình <strong>Tạo/Sửa đơn</strong> (phải), khi chọn vải, ứng dụng tự điền sẵn <em>Khổ lô</em>, <em>Hao hụt (%)</em> và <em>Dự phòng (cm)</em> từ danh mục nhưng luôn cho phép sửa riêng theo lô hàng thực tế (FR-DON-01).
+    </p>
+
+    <figure>
+      <div class="fig-title">Wireframe màn hình Danh sách đơn (FR-DON-04/05) và Tạo/Sửa đơn (FR-DON-01/02, FR-KH-04)</div>
+      <svg viewBox="0 0 820 590" width="100%" role="img" aria-label="Wireframe hai màn hình Android: Danh sách đơn và Tạo sửa đơn">
+        <!-- PHONE 1: DANH SACH DON -->
+        <g transform="translate(20, 10)">
+          <!-- Device Frame -->
+          <rect x="0" y="0" width="370" height="568" rx="26" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+          <!-- Status Bar -->
+          <rect x="0" y="0" width="370" height="32" rx="26" fill="#F8FAFC"/>
+          <rect x="0" y="16" width="370" height="16" fill="#F8FAFC"/>
+          <text x="24" y="22" font-family="JetBrains Mono, monospace" font-size="12" fill="#334155">09:41</text>
+          <text x="346" y="22" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#334155">OFFLINE</text>
+          <line x1="0" y1="32" x2="370" y2="32" stroke="#E2E8F0" stroke-width="1"/>
+
+          <!-- Header -->
+          <text x="20" y="64" font-family="Plus Jakarta Sans, sans-serif" font-size="20" font-weight="800" fill="#0F172A">Đơn hàng</text>
+          <text x="350" y="62" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">12 đơn</text>
+
+          <!-- Search Input -->
+          <rect x="20" y="78" width="330" height="42" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+          <text x="34" y="104" font-family="Plus Jakarta Sans, sans-serif" font-size="14" fill="#475569">Tìm theo tên khách hàng...</text>
+
+          <!-- Filter Chips -->
+          <rect x="20" y="132" width="84" height="34" rx="17" fill="#1E3A8A"/>
+          <text x="62" y="154" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Tất cả</text>
+
+          <rect x="112" y="132" width="112" height="34" rx="17" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="168" y="154" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Chưa cắt (5)</text>
+
+          <rect x="232" y="132" width="106" height="34" rx="17" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="285" y="154" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Đã cắt (7)</text>
+
+          <!-- Order Row 1 -->
+          <line x1="20" y1="182" x2="350" y2="182" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="20" y="206" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Anh Hùng — Cầu Giấy</text>
+          <text x="20" y="227" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" fill="#334155">Nỉ Hàn Quốc · Xám đậm · Khổ 145</text>
+          <text x="20" y="250" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" fill="#1E3A8A">4,5 m</text>
+          <text x="80" y="250" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#475569">30/11 · 4 hạng mục</text>
+          <!-- 1-tap status toggle -->
+          <rect x="256" y="200" width="94" height="44" rx="8" fill="#FEF3C7" stroke="#92400E" stroke-width="1.5"/>
+          <text x="303" y="227" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#78350F">Chưa cắt</text>
+
+          <!-- Order Row 2 -->
+          <line x1="20" y1="268" x2="350" y2="268" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="20" y="292" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Chị Lan — Mỹ Đình</text>
+          <text x="20" y="313" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" fill="#334155">Da Microfiber · Nâu bò · Khổ 140</text>
+          <text x="20" y="336" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" fill="#1E3A8A">2,9 m</text>
+          <text x="80" y="336" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#475569">29/11 · 3 hạng mục</text>
+          <rect x="256" y="286" width="94" height="44" rx="8" fill="#CCFBF1" stroke="#115E59" stroke-width="1.5"/>
+          <text x="303" y="313" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#115E59">Đã cắt</text>
+
+          <!-- Order Row 3 -->
+          <line x1="20" y1="354" x2="350" y2="354" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="20" y="378" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Chú Minh — Hà Đông</text>
+          <text x="20" y="399" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" fill="#334155">Bố thô · Kem sáng · Khổ 150</text>
+          <text x="20" y="422" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" fill="#1E3A8A">6,2 m</text>
+          <text x="80" y="422" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#475569">28/11 · 6 hạng mục</text>
+          <rect x="256" y="372" width="94" height="44" rx="8" fill="#FEF3C7" stroke="#92400E" stroke-width="1.5"/>
+          <text x="303" y="399" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#78350F">Chưa cắt</text>
+
+          <!-- FAB Button -->
+          <rect x="218" y="446" width="132" height="48" rx="24" fill="#1E3A8A"/>
+          <text x="284" y="476" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">+ Tạo đơn</text>
+
+          <!-- Bottom Tab Bar -->
+          <line x1="0" y1="508" x2="370" y2="508" stroke="#CBD5E1" stroke-width="1.2"/>
+          <text x="37" y="542" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="800" fill="#1E3A8A">Đơn</text>
+          <rect x="21" y="508" width="32" height="3" fill="#1E3A8A"/>
+          <text x="111" y="542" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#475569">Vải</text>
+          <text x="185" y="542" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#475569">Khách</text>
+          <text x="259" y="542" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#475569">Lịch sử</text>
+          <text x="333" y="542" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#475569">Cài đặt</text>
+        </g>
+
+        <!-- PHONE 2: TAO / SUA DON -->
+        <g transform="translate(430, 10)">
+          <!-- Device Frame -->
+          <rect x="0" y="0" width="370" height="568" rx="26" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+          <!-- Status Bar -->
+          <rect x="0" y="0" width="370" height="32" rx="26" fill="#F8FAFC"/>
+          <rect x="0" y="16" width="370" height="16" fill="#F8FAFC"/>
+          <text x="24" y="22" font-family="JetBrains Mono, monospace" font-size="12" fill="#334155">09:42</text>
+          <text x="346" y="22" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#334155">Bước 1/3</text>
+          <line x1="0" y1="32" x2="370" y2="32" stroke="#E2E8F0" stroke-width="1"/>
+
+          <!-- Nav Header -->
+          <text x="20" y="64" font-family="Plus Jakarta Sans, sans-serif" font-size="18" font-weight="800" fill="#0F172A">← Tạo đơn mới</text>
+
+          <!-- Field 1: Khach hang + Quick Add -->
+          <text x="20" y="96" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Khách hàng *</text>
+          <rect x="20" y="104" width="222" height="44" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+          <text x="34" y="131" font-family="Plus Jakarta Sans, sans-serif" font-size="15" fill="#0F172A">Anh Hùng — Cầu Giấy ▾</text>
+          <rect x="250" y="104" width="100" height="44" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.3"/>
+          <text x="300" y="131" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#1E3A8A">+ Nhanh</text>
+
+          <!-- Field 2: Vai / Da -->
+          <text x="20" y="174" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Loại vải / da *</text>
+          <rect x="20" y="182" width="330" height="48" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+          <text x="34" y="204" font-family="Plus Jakarta Sans, sans-serif" font-size="15" font-weight="600" fill="#0F172A">Nỉ Hàn Quốc — Xám đậm ▾</text>
+          <text x="34" y="222" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Vải · Có chiều · 120.000 đ/m</text>
+
+          <!-- Row of 2 Numeric Fields: Kho lo & k -->
+          <text x="20" y="258" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Khổ lô vải (cm) *</text>
+          <rect x="20" y="266" width="158" height="46" rx="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.8"/>
+          <text x="34" y="295" font-family="JetBrains Mono, monospace" font-size="16" font-weight="600" fill="#0F172A">145</text>
+          <text x="164" y="295" text-anchor="end" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#475569">cm</text>
+
+          <text x="192" y="258" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Khớp nối k (cm) *</text>
+          <rect x="192" y="266" width="158" height="46" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+          <text x="206" y="295" font-family="JetBrains Mono, monospace" font-size="16" font-weight="600" fill="#0F172A">2</text>
+          <text x="336" y="295" text-anchor="end" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#475569">cm</text>
+
+          <!-- Row of 2 Numeric Fields: Hao hut & Du phong -->
+          <text x="20" y="340" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Hao hụt (%)</text>
+          <rect x="20" y="348" width="158" height="46" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+          <text x="34" y="377" font-family="JetBrains Mono, monospace" font-size="16" font-weight="600" fill="#0F172A">5</text>
+          <text x="164" y="377" text-anchor="end" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#475569">%</text>
+
+          <text x="192" y="340" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Dự phòng (cm)</text>
+          <rect x="192" y="348" width="158" height="46" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+          <text x="206" y="377" font-family="JetBrains Mono, monospace" font-size="16" font-weight="600" fill="#0F172A">10</text>
+          <text x="336" y="377" text-anchor="end" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#475569">cm</text>
+
+          <!-- Note Field -->
+          <text x="20" y="420" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Ghi chú đơn</text>
+          <rect x="20" y="428" width="330" height="54" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+          <text x="34" y="454" font-family="Plus Jakarta Sans, sans-serif" font-size="14" fill="#334155">Đệm góc phòng khách, giao cuối tuần</text>
+
+          <!-- Primary CTA -->
+          <rect x="20" y="500" width="330" height="50" rx="10" fill="#1E3A8A"/>
+          <text x="185" y="531" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Tiếp tục: Nhập hạng mục →</text>
+        </g>
+      </svg>
+      <figcaption>Hai màn hình đầu tiên của luồng chính. Mọi vùng chạm tương tác (nút trạng thái, ô nhập, nút CTA dưới cùng) đạt chiều cao tối thiểu 44–50dp, chữ nội dung ≥ 16sp trên thiết bị Android.</figcaption>
+    </figure>
+  </section>
+
+  <!-- SECTION 3: WIREFRAMES — ITEM ENTRY (VANG L) & CALCULATION RESULT -->
+  <section class="sec">
+    <h2>Màn hình Hạng mục gắn sơ đồ chữ L trực quan và Kết quả tính cập nhật tức thời</h2>
+    <p>
+      Sai sót phổ biến nhất khi đo tay là nhầm cạnh văng L và quên kiểm tra mảnh vượt khổ vải. Vì vậy màn hình <strong>Hạng mục</strong> tích hợp sẵn hình minh họa hình chữ L có nhãn <code>A, B, C, D, E, F</code> ngay phía trên các ô số (FR-HM-06), tự động tính <code>D = A − F</code> và <code>E = B − C</code> khi nhập 4 cạnh chuẩn, đồng thời cho bật chế độ đối chiếu đủ 6 cạnh (FR-HM-03, FR-TINH-03). Màn hình <strong>Kết quả tính</strong> hiển thị số mét cần mua cỡ lớn, cảnh báo mảnh vượt khổ không chặn (FR-TINH-04), bảng so sánh 2–5 khổ vải (FR-TINH-05) và hai nút thao tác cuối: <em>Lưu lần tính</em> và <em>Sao chép phiếu Zalo</em>.
+    </p>
+
+    <figure>
+      <div class="fig-title">Wireframe màn hình Hạng mục (mẫu bộ &amp; Văng L) và Kết quả tính (so sánh khổ &amp; Zalo)</div>
+      <svg viewBox="0 0 820 620" width="100%" role="img" aria-label="Wireframe hai màn hình Android: Nhập hạng mục Văng L và Kết quả tính vải">
+        <!-- PHONE 3: HANG MUC (VANG L) -->
+        <g transform="translate(20, 10)">
+          <rect x="0" y="0" width="370" height="598" rx="26" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+          <rect x="0" y="0" width="370" height="32" rx="26" fill="#F8FAFC"/>
+          <rect x="0" y="16" width="370" height="16" fill="#F8FAFC"/>
+          <text x="24" y="22" font-family="JetBrains Mono, monospace" font-size="12" fill="#334155">09:44</text>
+          <text x="346" y="22" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#334155">Bước 2/3</text>
+          <line x1="0" y1="32" x2="370" y2="32" stroke="#E2E8F0" stroke-width="1"/>
+
+          <text x="20" y="62" font-family="Plus Jakarta Sans, sans-serif" font-size="18" font-weight="800" fill="#0F172A">← Hạng mục (4)</text>
+
+          <!-- Template Chips -->
+          <rect x="20" y="74" width="96" height="34" rx="17" fill="#1E3A8A"/>
+          <text x="68" y="96" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#FFFFFF">Mẫu Bộ liền</text>
+          <rect x="124" y="74" width="96" height="34" rx="17" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="172" y="96" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#0F172A">Mẫu Bộ rời</text>
+          <rect x="228" y="74" width="122" height="34" rx="17" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2"/>
+          <text x="289" y="96" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">+ Thêm lẻ</text>
+
+          <!-- Active Item Header: Vang L -->
+          <line x1="20" y1="122" x2="350" y2="122" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="20" y="146" font-family="Plus Jakarta Sans, sans-serif" font-size="15.5" font-weight="700" fill="#0F172A">1. Văng chữ L</text>
+          <!-- Qty stepper -->
+          <rect x="252" y="128" width="98" height="28" rx="6" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+          <text x="268" y="147" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="15" font-weight="700" fill="#0F172A">−</text>
+          <text x="301" y="147" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#0F172A">1</text>
+          <text x="334" y="147" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="15" font-weight="700" fill="#0F172A">+</text>
+
+          <!-- L-Shape Schematic Diagram (FR-HM-06) -->
+          <rect x="20" y="162" width="330" height="122" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+          <!-- L polygon -->
+          <path d="M 88 184 L 284 184 L 284 222 L 154 222 L 154 266 L 88 266 Z" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="2"/>
+          <!-- Edge Labels A, B, C, D, E, F -->
+          <text x="186" y="179" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#1E3A8A">A = 250</text>
+          <text x="64" y="230" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#1E3A8A">B=200</text>
+          <text x="314" y="208" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#1E3A8A">C=60</text>
+          <text x="220" y="238" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#115E59">D=190</text>
+          <text x="184" y="256" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#115E59">E=140</text>
+          <text x="121" y="280" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#1E3A8A">F=60</text>
+
+          <!-- 4-edge + Height Inputs -->
+          <text x="20" y="306" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">A (cm)</text>
+          <rect x="20" y="312" width="76" height="38" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.2"/>
+          <text x="30" y="336" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#0F172A">250</text>
+
+          <text x="104" y="306" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">B (cm)</text>
+          <rect x="104" y="312" width="76" height="38" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.2"/>
+          <text x="114" y="336" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#0F172A">200</text>
+
+          <text x="188" y="306" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">C (cm)</text>
+          <rect x="188" y="312" width="76" height="38" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.2"/>
+          <text x="198" y="336" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#0F172A">60</text>
+
+          <text x="272" y="306" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">F (cm)</text>
+          <rect x="272" y="312" width="78" height="38" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.2"/>
+          <text x="282" y="336" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#0F172A">60</text>
+
+          <!-- Cao h + Toggle 6 canh -->
+          <text x="20" y="372" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Cao h (cm)</text>
+          <rect x="20" y="378" width="96" height="38" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.2"/>
+          <text x="30" y="402" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#0F172A">15</text>
+
+          <text x="132" y="402" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#334155">Nhập đủ 6 cạnh (đối chiếu)</text>
+          <rect x="308" y="385" width="42" height="24" rx="12" fill="#CBD5E1"/>
+          <circle cx="320" cy="397" r="9" fill="#FFFFFF"/>
+
+          <!-- Collapsed Other Items in Set -->
+          <line x1="20" y1="432" x2="350" y2="432" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="20" y="456" font-family="Plus Jakarta Sans, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A">2. Tựa lưng (gợi ý dài = F: 60)</text>
+          <text x="350" y="456" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#115E59">Bật</text>
+
+          <line x1="20" y1="470" x2="350" y2="470" stroke="#E2E8F0" stroke-width="1"/>
+          <text x="20" y="494" font-family="Plus Jakarta Sans, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A">3. Đôn (HỘP) · 60×60×15 · SL 1</text>
+          <text x="350" y="494" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#475569">Sửa</text>
+
+          <line x1="20" y1="508" x2="350" y2="508" stroke="#E2E8F0" stroke-width="1"/>
+          <text x="20" y="530" font-family="Plus Jakarta Sans, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A">4. Gối (GỐI) · 50×40 · SL 2</text>
+          <text x="350" y="530" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#475569">Sửa</text>
+
+          <!-- Sticky Bottom CTA -->
+          <rect x="20" y="544" width="330" height="44" rx="10" fill="#1E3A8A"/>
+          <text x="185" y="571" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="15.5" font-weight="700" fill="#FFFFFF">Xem kết quả tính (tạm tính: 4,5 m) →</text>
+        </g>
+
+        <!-- PHONE 4: KET QUA TINH -->
+        <g transform="translate(430, 10)">
+          <rect x="0" y="0" width="370" height="598" rx="26" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+          <rect x="0" y="0" width="370" height="32" rx="26" fill="#F8FAFC"/>
+          <rect x="0" y="16" width="370" height="16" fill="#F8FAFC"/>
+          <text x="24" y="22" font-family="JetBrains Mono, monospace" font-size="12" fill="#334155">09:45</text>
+          <text x="346" y="22" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#334155">Bước 3/3</text>
+          <line x1="0" y1="32" x2="370" y2="32" stroke="#E2E8F0" stroke-width="1"/>
+
+          <text x="20" y="62" font-family="Plus Jakarta Sans, sans-serif" font-size="18" font-weight="800" fill="#0F172A">← Kết quả tính vải</text>
+
+          <!-- Big Hero Result Strip -->
+          <rect x="20" y="76" width="330" height="92" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+          <text x="34" y="100" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#1E3A8A">SỐ MÉT CẦN MUA (làm tròn 0,1 m)</text>
+          <text x="34" y="144" font-family="JetBrains Mono, monospace" font-size="34" font-weight="800" fill="#1E3A8A">4,5 m</text>
+          <text x="336" y="122" text-anchor="end" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#334155">Thành tiền vật tư</text>
+          <text x="336" y="144" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="17" font-weight="700" fill="#0F172A">540.000 đ</text>
+          <text x="34" y="162" font-family="JetBrains Mono, monospace" font-size="12" fill="#334155">64.044 cm² (6,4044 m²) · Thô: 4,4168 m</text>
+
+          <!-- Non-blocking Warning Banner (FR-TINH-04) -->
+          <rect x="20" y="178" width="330" height="52" rx="8" fill="#FEF3C7" stroke="#92400E" stroke-width="1.5"/>
+          <text x="34" y="199" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#78350F">Cảnh báo vượt khổ (không chặn):</text>
+          <text x="34" y="218" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#78350F">Mảnh Văng L (252×202 cm) &gt; khổ 145 cm</text>
+
+          <!-- Width Comparison (FR-TINH-05) -->
+          <text x="20" y="254" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="700" fill="#0F172A">So sánh khổ vải (2–5 khổ)</text>
+          <rect x="20" y="264" width="104" height="56" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+          <text x="72" y="284" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#475569">Khổ 140 cm</text>
+          <text x="72" y="308" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700" fill="#0F172A">4,6 m</text>
+
+          <rect x="133" y="264" width="104" height="56" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+          <text x="185" y="284" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#475569">Khổ 145 cm</text>
+          <text x="185" y="308" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700" fill="#0F172A">4,5 m</text>
+
+          <rect x="246" y="264" width="104" height="56" rx="8" fill="#CCFBF1" stroke="#115E59" stroke-width="1.8"/>
+          <text x="298" y="282" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="#115E59">150 cm · Tốt nhất</text>
+          <text x="298" y="308" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="16" font-weight="800" fill="#115E59">4,3 m</text>
+
+          <!-- Detailed Face Breakdown (FR-TINH-06) -->
+          <text x="20" y="346" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Chi tiết diện tích từng hạng mục</text>
+          <line x1="20" y1="356" x2="350" y2="356" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="20" y="376" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="600" fill="#0F172A">Văng chữ L (SL 1)</text>
+          <text x="350" y="376" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700" fill="#0F172A">64.044 cm²</text>
+          <text x="20" y="396" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#475569">Mặt trên+dưới: 48.608 · Mặt bên: 15.436 cm²</text>
+
+          <!-- Zalo Preview Box -->
+          <line x1="20" y1="414" x2="350" y2="414" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="20" y="436" font-family="Plus Jakarta Sans, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">Nội dung phiếu gửi Zalo (FR-PHIEU-01)</text>
+          <rect x="20" y="444" width="330" height="58" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4,3"/>
+          <text x="34" y="468" font-family="JetBrains Mono, monospace" font-size="13" fill="#0F172A">Vải: Nỉ Hàn Quốc, màu Xám đậm</text>
+          <text x="34" y="489" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#1E3A8A">Cần mua: 4,5 m</text>
+
+          <!-- Dual Bottom Action Buttons -->
+          <rect x="20" y="518" width="158" height="48" rx="10" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="1.8"/>
+          <text x="99" y="547" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14.5" font-weight="700" fill="#1E3A8A">Lưu lần tính</text>
+
+          <rect x="190" y="518" width="160" height="48" rx="10" fill="#115E59"/>
+          <text x="270" y="547" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14.5" font-weight="700" fill="#FFFFFF">Sao chép Zalo</text>
+        </g>
+      </svg>
+      <figcaption>Dữ liệu minh họa trong wireframe khớp trực tiếp ca kiểm thử TC-03 của SRS (Văng L: A=250, B=200, C=60, F=60, cao 15, k=2, K=145, hao 0% → tổng 64.044 cm², mét thô 4,4168 m, cần mua 4,5 m, cảnh báo mảnh 252×202 cm vượt khổ 145 cm).</figcaption>
+    </figure>
+  </section>
+
+  <!-- SECTION 4: WIREFRAMES — CATALOG, HISTORY & BACKUP -->
+  <section class="sec">
+    <h2>Ba màn hình hỗ trợ quản trị danh mục, lịch sử bất biến và sao lưu JSON an toàn</h2>
+    <p>
+      Ba tab còn lại giữ cấu trúc tối giản để tránh rối mắt. <strong>Danh mục vải</strong> chặn xóa cứng vải đã gắn với đơn bằng nút <em>Ẩn</em> (FR-VAI-03). <strong>Lịch sử tính</strong> lưu từng lần bấm lưu dưới dạng bản chụp độc lập (FR-LS-01); khi sửa giá vải sau này, các lần tính cũ không bị sai lệch, và nút <em>Dùng lại</em> chỉ nạp dữ liệu sang đơn mới (FR-LS-03). <strong>Cài đặt &amp; Sao lưu</strong> luôn hiển thị ngày sao lưu gần nhất và yêu cầu xác nhận số lượng bản ghi trước khi ghi đè (FR-SL-02).
+    </p>
+
+    <figure>
+      <div class="fig-title">Wireframe màn hình Danh mục vải, Lịch sử tính và Sao lưu/Phục hồi dữ liệu</div>
+      <svg viewBox="0 0 900 470" width="100%" role="img" aria-label="Wireframe ba màn hình Android: Danh mục vải, Lịch sử tính, và Sao lưu dữ liệu">
+        <!-- PHONE 5: DANH MUC VAI -->
+        <g transform="translate(10, 10)">
+          <rect x="0" y="0" width="280" height="450" rx="22" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+          <text x="16" y="34" font-family="Plus Jakarta Sans, sans-serif" font-size="17" font-weight="800" fill="#0F172A">Danh mục vải / da</text>
+          <rect x="16" y="48" width="248" height="36" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1"/>
+          <text x="28" y="71" font-family="Plus Jakarta Sans, sans-serif" font-size="13" fill="#475569">Tìm theo tên hoặc màu...</text>
+
+          <!-- Item 1 -->
+          <line x1="16" y1="98" x2="264" y2="98" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="16" y="120" font-family="Plus Jakarta Sans, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">Nỉ Hàn Quốc · Xám đậm</text>
+          <text x="16" y="139" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Vải · Có chiều · Khổ 145 cm</text>
+          <text x="16" y="157" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#1E3A8A">120.000 đ/m · Hao 5% · DP 10</text>
+          <rect x="16" y="166" width="66" height="26" rx="5" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+          <text x="49" y="183" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="600" fill="#0F172A">Sửa</text>
+          <rect x="90" y="166" width="106" height="26" rx="5" fill="#FEF3C7" stroke="#92400E" stroke-width="1"/>
+          <text x="143" y="183" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="600" fill="#78350F">Ẩn (đã có đơn)</text>
+
+          <!-- Item 2 -->
+          <line x1="16" y1="204" x2="264" y2="204" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="16" y="226" font-family="Plus Jakarta Sans, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">Da Microfiber · Nâu bò</text>
+          <text x="16" y="245" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Da · Không chiều · Khổ 140 cm</text>
+          <text x="16" y="263" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#1E3A8A">185.000 đ/m · Hao 8% · DP 0</text>
+          <rect x="16" y="272" width="66" height="26" rx="5" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+          <text x="49" y="289" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="600" fill="#0F172A">Sửa</text>
+          <rect x="90" y="272" width="66" height="26" rx="5" fill="#FFFFFF" stroke="#991B1B" stroke-width="1"/>
+          <text x="123" y="289" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="600" fill="#991B1B">Xóa</text>
+
+          <!-- CTA -->
+          <rect x="16" y="346" width="248" height="42" rx="10" fill="#1E3A8A"/>
+          <text x="140" y="372" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">+ Thêm vải / da mới</text>
+
+          <!-- Tab bar -->
+          <line x1="0" y1="406" x2="280" y2="406" stroke="#CBD5E1" stroke-width="1"/>
+          <rect x="64" y="406" width="34" height="3" fill="#1E3A8A"/>
+          <text x="28" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Đơn</text>
+          <text x="81" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="800" fill="#1E3A8A">Vải</text>
+          <text x="140" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Khách</text>
+          <text x="198" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Lịch sử</text>
+          <text x="252" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Cài đặt</text>
+        </g>
+
+        <!-- PHONE 6: LICH SU TINH -->
+        <g transform="translate(310, 10)">
+          <rect x="0" y="0" width="280" height="450" rx="22" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+          <text x="16" y="34" font-family="Plus Jakarta Sans, sans-serif" font-size="17" font-weight="800" fill="#0F172A">Lịch sử các lần tính</text>
+          <text x="16" y="54" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Bản chụp bất biến · Mới nhất trước</text>
+
+          <!-- Snapshot 1 -->
+          <line x1="16" y1="68" x2="264" y2="68" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="16" y="88" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">30/11/2026 · 09:45</text>
+          <text x="264" y="88" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="15" font-weight="800" fill="#1E3A8A">4,5 m</text>
+          <text x="16" y="108" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Anh Hùng · Nỉ Hàn Quốc</text>
+          <text x="16" y="126" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Khổ 145 · k=2 · Hao 0% · 540.000 đ</text>
+          <rect x="16" y="136" width="118" height="32" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2"/>
+          <text x="75" y="157" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="#1E3A8A">Dùng lại</text>
+          <rect x="144" y="136" width="120" height="32" rx="6" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+          <text x="204" y="157" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">Xem chi tiết</text>
+
+          <!-- Snapshot 2 -->
+          <line x1="16" y1="182" x2="264" y2="182" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="16" y="202" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">29/11/2026 · 16:20</text>
+          <text x="264" y="202" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="15" font-weight="800" fill="#1E3A8A">2,9 m</text>
+          <text x="16" y="222" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Chị Lan · Da Microfiber</text>
+          <text x="16" y="240" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Khổ 145 · k=2 · Hao 5% · 536.500 đ</text>
+          <rect x="16" y="250" width="118" height="32" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2"/>
+          <text x="75" y="271" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="#1E3A8A">Dùng lại</text>
+          <rect x="144" y="250" width="120" height="32" rx="6" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+          <text x="204" y="271" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600" fill="#0F172A">Xem chi tiết</text>
+
+          <!-- Info note -->
+          <rect x="16" y="308" width="248" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="28" y="330" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Lưu ý bản chụp:</text>
+          <text x="28" y="348" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">Sửa đơn giá vải không làm thay đổi</text>
+          <text x="28" y="365" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#334155">các lần tính đã lưu trước đó.</text>
+
+          <!-- Tab bar -->
+          <line x1="0" y1="406" x2="280" y2="406" stroke="#CBD5E1" stroke-width="1"/>
+          <rect x="176" y="406" width="44" height="3" fill="#1E3A8A"/>
+          <text x="28" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Đơn</text>
+          <text x="81" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Vải</text>
+          <text x="140" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Khách</text>
+          <text x="198" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="800" fill="#1E3A8A">Lịch sử</text>
+          <text x="252" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Cài đặt</text>
+        </g>
+
+        <!-- PHONE 7: CAI DAT & SAO LUU -->
+        <g transform="translate(610, 10)">
+          <rect x="0" y="0" width="280" height="450" rx="22" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+          <text x="16" y="34" font-family="Plus Jakarta Sans, sans-serif" font-size="17" font-weight="800" fill="#0F172A">Sao lưu &amp; Phục hồi</text>
+
+          <!-- Status strip -->
+          <rect x="16" y="50" width="248" height="66" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.2"/>
+          <text x="28" y="72" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="700" fill="#115E59">Sao lưu gần nhất (FR-SL-03)</text>
+          <text x="28" y="92" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700" fill="#0F172A">29/11/2026 · 18:10</text>
+          <text x="28" y="109" font-family="JetBrains Mono, monospace" font-size="12" fill="#334155">SQLite schema v1 · Offline</text>
+
+          <!-- Export CTA -->
+          <rect x="16" y="132" width="248" height="46" rx="10" fill="#1E3A8A"/>
+          <text x="140" y="160" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Xuất file sao lưu (JSON)</text>
+
+          <!-- Import CTA -->
+          <rect x="16" y="190" width="248" height="46" rx="10" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="1.8"/>
+          <text x="140" y="218" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="700" fill="#1E3A8A">Nhập file sao lưu (JSON)</text>
+
+          <!-- Restore Confirmation Preview -->
+          <rect x="16" y="252" width="248" height="132" rx="8" fill="#FEF3C7" stroke="#92400E" stroke-width="1.3"/>
+          <text x="28" y="274" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#78350F">Hộp thoại xác nhận khi nhập:</text>
+          <text x="28" y="294" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#78350F">• 48 đơn · 16 vải · 35 khách</text>
+          <text x="28" y="312" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#78350F">• Ghi đè toàn bộ dữ liệu hiện tại</text>
+          <text x="28" y="330" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#78350F">• Lỗi tự hoàn tác (rollback)</text>
+          <rect x="28" y="344" width="104" height="28" rx="6" fill="#FFFFFF" stroke="#78350F" stroke-width="1"/>
+          <text x="80" y="363" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="#78350F">Hủy</text>
+          <rect x="144" y="344" width="108" height="28" rx="6" fill="#78350F"/>
+          <text x="198" y="363" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">Xác nhận đè</text>
+
+          <!-- Tab bar -->
+          <line x1="0" y1="406" x2="280" y2="406" stroke="#CBD5E1" stroke-width="1"/>
+          <rect x="230" y="406" width="40" height="3" fill="#1E3A8A"/>
+          <text x="28" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Đơn</text>
+          <text x="81" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Vải</text>
+          <text x="140" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Khách</text>
+          <text x="198" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" fill="#475569">Lịch sử</text>
+          <text x="252" y="432" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="800" fill="#1E3A8A">Cài đặt</text>
+        </g>
+      </svg>
+      <figcaption>Màn hình Khách hàng (tab thứ 3) dùng cùng mẫu bố cục tìm kiếm + danh sách đơn giản như Danh mục vải, hiển thị tên khách, số đơn hiện có và chỉ bật nút Xóa khi số đơn bằng 0 (FR-KH-02).</figcaption>
+    </figure>
+
+    <!-- TABLE 1: Screen Mapping -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Màn hình (Route)</th>
+            <th>Mã SRS</th>
+            <th>Component React Native chủ chốt</th>
+            <th>Nguyên tắc UX xưởng cắt</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Danh sách đơn</strong><br><span class="mono">/(tabs)/don</span></td>
+            <td class="mono">FR-DON-04<br>FR-DON-05</td>
+            <td><code>FlatList</code> tối ưu 1.000 dòng, <code>TextInput</code> tìm khách, chip lọc trạng thái, nút toggle trạng thái 1 chạm, FAB.</td>
+            <td>Mới nhất trước; đổi <em>Chưa cắt ⇄ Đã cắt</em> trực tiếp trên danh sách không cần mở chi tiết.</td>
+          </tr>
+          <tr>
+            <td><strong>Tạo / Sửa đơn</strong><br><span class="mono">/don/form</span></td>
+            <td class="mono">FR-DON-01..03<br>FR-KH-04</td>
+            <td>Modal chọn khách + nút <code>+ Nhanh</code>, Modal chọn vải (ẩn vải <code>an=1</code>), 4 ô số <code>decimal-pad</code>.</td>
+            <td>Chọn vải tự điền khổ/hao hụt/dự phòng; đổi thông số kích hoạt tính lại tức thời.</td>
+          </tr>
+          <tr>
+            <td><strong>Hạng mục</strong><br><span class="mono">/don/[id]/hang-muc</span></td>
+            <td class="mono">FR-HM-01..06<br>FR-TINH-03</td>
+            <td>Thanh mẫu <em>Bộ liền / Bộ rời</em>, SVG Văng L gắn nhãn <code>A..F</code>, công tắc nhập 6 cạnh, stepper số lượng.</td>
+            <td>Gợi ý chiều dài tựa bộ liền bằng <code>F</code>; báo lỗi tức thời nếu <code>F ≥ A</code>, <code>C ≥ B</code>, hoặc <code>A ≠ F + D</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Kết quả tính</strong><br><span class="mono">/don/[id]/ket-qua</span></td>
+            <td class="mono">FR-TINH-01..06<br>FR-PHIEU-01..02</td>
+            <td>Khối số mét nổi bật, banner cảnh báo vượt khổ, lưới so sánh 2–5 khổ, bảng diện tích mặt, nút Lưu &amp; <code>expo-clipboard</code>.</td>
+            <td>Số mét hiển thị dấu phẩy thập phân (<code>4,5 m</code>); phiếu Zalo cố định đúng 2 dòng.</td>
+          </tr>
+          <tr>
+            <td><strong>Lịch sử tính</strong><br><span class="mono">/(tabs)/lich-su</span></td>
+            <td class="mono">FR-LS-01..03</td>
+            <td><code>FlatList</code> bản chụp theo thời gian/đơn, màn chi tiết chỉ đọc từ <code>chi_tiet_json</code>, nút <em>Dùng lại</em>.</td>
+            <td>Bản chụp bất biến; <em>Dùng lại</em> chỉ sao chép dữ liệu vào biểu mẫu đơn để tính lại.</td>
+          </tr>
+          <tr>
+            <td><strong>Danh mục vải</strong><br><span class="mono">/(tabs)/vai</span></td>
+            <td class="mono">FR-VAI-01..04</td>
+            <td>Tìm theo tên/màu, công tắc lọc vải đang ẩn, biểu mẫu thêm/sửa loại Vải/Da, có chiều/không chiều.</td>
+            <td>Kiểm tra số đơn tham chiếu trước khi hiện nút <em>Xóa</em> hay <em>Ẩn</em>.</td>
+          </tr>
+          <tr>
+            <td><strong>Khách hàng</strong><br><span class="mono">/(tabs)/khach</span></td>
+            <td class="mono">FR-KH-01..03</td>
+            <td><code>TextInput</code> tìm theo tên, danh sách kèm đếm số đơn, modal thêm/sửa tên.</td>
+            <td>Khóa nút xóa với khách đã có ít nhất 1 đơn hàng.</td>
+          </tr>
+          <tr>
+            <td><strong>Sao lưu &amp; Phục hồi</strong><br><span class="mono">/(tabs)/cai-dat</span></td>
+            <td class="mono">FR-SL-01..03<br>NFR-04, NFR-07</td>
+            <td><code>expo-sharing</code> xuất JSON, <code>expo-document-picker</code> chọn file, hộp thoại tóm tắt &amp; xác nhận ghi đè.</td>
+            <td>Kiểm tra <code>schema_version</code> trước khi nhập; lỗi giữ nguyên toàn bộ dữ liệu cũ.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- FULL-BLEED BAND: SQLITE ERD -->
+  <div class="full-band">
+    <div class="full-band-inner">
+      <h2>Mô hình dữ liệu SQLite khóa chặt toàn vẹn bằng RESTRICT cho danh mục và CASCADE cho đơn hàng</h2>
+      <p>
+        Lược đồ bám sát mục 5 của SRS với 5 bảng chính và bổ sung bảng <code>cai_dat</code> (2 cột key-value) để lưu ngày sao lưu gần nhất (FR-SL-03) ngay trong cùng file SQLite. Điểm mấu chốt của thiết kế là tách biệt chính sách xóa: <code>ON DELETE RESTRICT</code> từ <code>don_hang</code> trỏ tới <code>vai</code> và <code>khach_hang</code> giúp cơ sở dữ liệu tự bảo vệ quy tắc FR-VAI-03 và FR-KH-02 ở tầng thấp nhất; ngược lại <code>ON DELETE CASCADE</code> từ <code>hang_muc</code> và <code>lan_tinh</code> đảm bảo xóa đơn sẽ dọn sạch hạng mục và lịch sử tính đi kèm (FR-DON-03).
+      </p>
+
+      <figure>
+        <div class="fig-title">Sơ đồ thực thể liên kết (ERD) của cơ sở dữ liệu SQLite cục bộ (PRAGMA user_version = 1)</div>
+        <svg viewBox="0 0 880 470" width="100%" role="img" aria-label="Sơ đồ ERD gồm 5 bảng chính và 1 bảng cài đặt trong SQLite">
+          <!-- Table: khach_hang -->
+          <g transform="translate(20, 24)">
+            <rect x="0" y="0" width="210" height="114" rx="6" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.8"/>
+            <rect x="0" y="0" width="210" height="30" rx="6" fill="#1E3A8A"/>
+            <rect x="0" y="18" width="210" height="12" fill="#1E3A8A"/>
+            <text x="12" y="21" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700" fill="#FFFFFF">khach_hang</text>
+            <text x="12" y="52" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">PK  id</text>
+            <text x="198" y="52" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">INTEGER</text>
+            <text x="12" y="76" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0F172A">    ten</text>
+            <text x="198" y="76" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">TEXT NN</text>
+            <text x="12" y="100" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0F172A">    tao_luc</text>
+            <text x="198" y="100" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">TEXT NN</text>
+          </g>
+
+          <!-- Table: vai -->
+          <g transform="translate(20, 178)">
+            <rect x="0" y="0" width="210" height="270" rx="6" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.8"/>
+            <rect x="0" y="0" width="210" height="30" rx="6" fill="#1E3A8A"/>
+            <rect x="0" y="18" width="210" height="12" fill="#1E3A8A"/>
+            <text x="12" y="21" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700" fill="#FFFFFF">vai</text>
+            <text x="12" y="50" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#1E3A8A">PK id</text>
+            <text x="198" y="50" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">INTEGER</text>
+            <text x="12" y="70" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   ten / mau</text>
+            <text x="198" y="70" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">TEXT</text>
+            <text x="12" y="90" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   loai</text>
+            <text x="198" y="90" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">VAI | DA</text>
+            <text x="12" y="110" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   co_chieu</text>
+            <text x="198" y="110" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">0 | 1</text>
+            <text x="12" y="130" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   kho_mac_dinh_cm</text>
+            <text x="198" y="130" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">REAL &gt;0</text>
+            <text x="12" y="150" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   don_gia</text>
+            <text x="198" y="150" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">INT ≥0</text>
+            <text x="12" y="170" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   hao_hut_pct</text>
+            <text x="198" y="170" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">REAL</text>
+            <text x="12" y="190" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   du_phong_cm</text>
+            <text x="198" y="190" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">REAL ≥0</text>
+            <text x="12" y="210" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   an</text>
+            <text x="198" y="210" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">0 | 1</text>
+            <text x="12" y="232" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   tao_luc</text>
+            <text x="198" y="232" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">TEXT</text>
+            <text x="12" y="252" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   sua_luc</text>
+            <text x="198" y="252" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">TEXT</text>
+          </g>
+
+          <!-- Table: don_hang (Center) -->
+          <g transform="translate(320, 68)">
+            <rect x="0" y="0" width="234" height="260" rx="6" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2.2"/>
+            <rect x="0" y="0" width="234" height="32" rx="6" fill="#1D4ED8"/>
+            <rect x="0" y="18" width="234" height="14" fill="#1D4ED8"/>
+            <text x="12" y="21" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#FFFFFF">don_hang</text>
+            <text x="12" y="52" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" fill="#1E3A8A">PK id</text>
+            <text x="222" y="52" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">INTEGER</text>
+            <text x="12" y="74" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" fill="#115E59">FK khach_hang_id</text>
+            <text x="222" y="74" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">RESTRICT</text>
+            <text x="12" y="96" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" fill="#115E59">FK vai_id</text>
+            <text x="222" y="96" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">RESTRICT</text>
+            <text x="12" y="118" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0F172A">   kho_cm</text>
+            <text x="222" y="118" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">REAL &gt;0</text>
+            <text x="12" y="140" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0F172A">   k_cm</text>
+            <text x="222" y="140" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">REAL ≥0</text>
+            <text x="12" y="162" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0F172A">   hao_hut_pct</text>
+            <text x="222" y="162" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">REAL</text>
+            <text x="12" y="184" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0F172A">   du_phong_cm</text>
+            <text x="222" y="184" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">REAL ≥0</text>
+            <text x="12" y="206" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0F172A">   trang_thai</text>
+            <text x="222" y="206" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">CHUA|DA_CAT</text>
+            <text x="12" y="228" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0F172A">   ghi_chu</text>
+            <text x="222" y="228" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">TEXT</text>
+            <text x="12" y="248" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0F172A">   tao_luc / sua_luc</text>
+            <text x="222" y="248" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">TEXT</text>
+          </g>
+
+          <!-- Table: cai_dat (Bottom Center) -->
+          <g transform="translate(320, 366)">
+            <rect x="0" y="0" width="234" height="82" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3"/>
+            <rect x="0" y="0" width="234" height="28" rx="6" fill="#475569"/>
+            <rect x="0" y="16" width="234" height="12" fill="#475569"/>
+            <text x="12" y="19" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#FFFFFF">cai_dat (bổ sung FR-SL-03)</text>
+            <text x="12" y="48" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#1E3A8A">PK khoa</text>
+            <text x="222" y="48" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">TEXT</text>
+            <text x="12" y="68" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   gia_tri</text>
+            <text x="222" y="68" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">TEXT NN</text>
+          </g>
+
+          <!-- Table: hang_muc (Top Right) -->
+          <g transform="translate(634, 18)">
+            <rect x="0" y="0" width="226" height="186" rx="6" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+            <rect x="0" y="0" width="226" height="30" rx="6" fill="#0F766E"/>
+            <rect x="0" y="18" width="226" height="12" fill="#0F766E"/>
+            <text x="12" y="20" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700" fill="#FFFFFF">hang_muc</text>
+            <text x="12" y="50" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#1E3A8A">PK id</text>
+            <text x="214" y="50" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">INTEGER</text>
+            <text x="12" y="70" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#115E59">FK don_hang_id</text>
+            <text x="214" y="70" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">CASCADE</text>
+            <text x="12" y="90" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   loai</text>
+            <text x="214" y="90" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">HOP|L|GOI</text>
+            <text x="12" y="110" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   ten · so_luong</text>
+            <text x="214" y="110" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">INT ≥1</text>
+            <text x="12" y="130" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   dai, rong, cao</text>
+            <text x="214" y="130" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">REAL</text>
+            <text x="12" y="150" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   l_a, l_b, l_c, l_f</text>
+            <text x="214" y="150" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">REAL</text>
+            <text x="12" y="170" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   thu_tu</text>
+            <text x="214" y="170" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">INT</text>
+          </g>
+
+          <!-- Table: lan_tinh (Bottom Right) -->
+          <g transform="translate(634, 228)">
+            <rect x="0" y="0" width="226" height="224" rx="6" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+            <rect x="0" y="0" width="226" height="30" rx="6" fill="#0F766E"/>
+            <rect x="0" y="18" width="226" height="12" fill="#0F766E"/>
+            <text x="12" y="20" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700" fill="#FFFFFF">lan_tinh (snapshot)</text>
+            <text x="12" y="50" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#1E3A8A">PK id</text>
+            <text x="214" y="50" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">INTEGER</text>
+            <text x="12" y="70" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#115E59">FK don_hang_id</text>
+            <text x="214" y="70" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">CASCADE</text>
+            <text x="12" y="90" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   tinh_luc</text>
+            <text x="214" y="90" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">TEXT</text>
+            <text x="12" y="110" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   vai_ten, vai_mau</text>
+            <text x="214" y="110" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">TEXT</text>
+            <text x="12" y="130" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   don_gia, kho_cm</text>
+            <text x="214" y="130" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">INT/REAL</text>
+            <text x="12" y="150" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   k_cm, hao_hut, dp</text>
+            <text x="214" y="150" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">REAL</text>
+            <text x="12" y="170" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   tong_dien_tich_cm2</text>
+            <text x="214" y="170" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">REAL</text>
+            <text x="12" y="190" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   met_tho, met_can_mua</text>
+            <text x="214" y="190" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">REAL</text>
+            <text x="12" y="210" font-family="JetBrains Mono, monospace" font-size="12" fill="#0F172A">   thanh_tien, chi_tiet_json</text>
+          </g>
+
+          <!-- Relationships (1:N connectors) -->
+          <!-- khach_hang 1 - n don_hang -->
+          <path d="M 230 74 L 275 74 L 275 138 L 320 138" fill="none" stroke="#1E3A8A" stroke-width="1.8"/>
+          <text x="238" y="68" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#1E3A8A">1</text>
+          <text x="304" y="132" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#1E3A8A">N</text>
+
+          <!-- vai 1 - n don_hang -->
+          <path d="M 230 226 L 275 226 L 275 162 L 320 162" fill="none" stroke="#1E3A8A" stroke-width="1.8"/>
+          <text x="238" y="220" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#1E3A8A">1</text>
+          <text x="304" y="178" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#1E3A8A">N</text>
+
+          <!-- don_hang 1 - n hang_muc -->
+          <path d="M 554 136 L 594 136 L 594 86 L 634 86" fill="none" stroke="#0F766E" stroke-width="1.8"/>
+          <text x="562" y="130" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#115E59">1</text>
+          <text x="618" y="80" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#115E59">N</text>
+
+          <!-- don_hang 1 - n lan_tinh -->
+          <path d="M 554 192 L 594 192 L 594 294 L 634 294" fill="none" stroke="#0F766E" stroke-width="1.8"/>
+          <text x="562" y="186" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#115E59">1</text>
+          <text x="618" y="288" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#115E59">N</text>
+        </svg>
+        <figcaption>Tất cả quan hệ đều bật <code>PRAGMA foreign_keys = ON</code> mỗi lần mở kết nối <code>expo-sqlite</code>. Tiền lưu số nguyên đồng (<code>INTEGER</code>), chiều dài lưu số thực cm (<code>REAL</code>, làm tròn hiển thị 1 chữ số thập phân).</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <!-- SECTION 5: DATA DICTIONARY & SQLITE DDL -->
+  <section class="sec">
+    <h2>Đặc tả chi tiết bảng dữ liệu và mã SQLite DDL sẵn sàng triển khai</h2>
+    <p>
+      Bảng dưới đây chuẩn hóa kiểu dữ liệu và các ràng buộc kiểm tra (<code>CHECK</code>) ngay tại tầng SQLite nhằm ngăn dữ liệu hỏng lọt vào cơ sở dữ liệu ngay cả khi khôi phục từ file JSON bên ngoài. Đặc biệt, bảng <code>hang_muc</code> ràng buộc chéo theo từng loại <code>HOP</code>, <code>L</code>, <code>GOI</code> để luôn đảm bảo <code>l_f &lt; l_a</code> và <code>l_c &lt; l_b</code> (TC-07).
+    </p>
+
+    <!-- TABLE 2: Data Dictionary -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Bảng</th>
+            <th>Cột trọng yếu &amp; Kiểu</th>
+            <th>Ràng buộc toàn vẹn</th>
+            <th>Vai trò nghiệp vụ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono"><strong>vai</strong></td>
+            <td><code>loai</code> TEXT, <code>co_chieu</code> INT, <code>kho_mac_dinh_cm</code> REAL, <code>don_gia</code> INT, <code>hao_hut_pct</code> REAL, <code>du_phong_cm</code> REAL, <code>an</code> INT</td>
+            <td><code>loai IN ('VAI','DA')</code>; <code>kho_mac_dinh_cm &gt; 0</code>; <code>don_gia ≥ 0</code>; <code>hao_hut_pct ∈ [0, 100]</code></td>
+            <td>Danh mục vật tư mặc định; <code>an = 1</code> khi ẩn vải đã có đơn (FR-VAI-03).</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>khach_hang</strong></td>
+            <td><code>id</code> INT, <code>ten</code> TEXT, <code>tao_luc</code> TEXT</td>
+            <td><code>ten</code> NOT NULL, <code>TRIM(ten) != ''</code></td>
+            <td>Lưu khách hàng tối giản theo tên (FR-KH-01); chặn xóa nếu có đơn.</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>don_hang</strong></td>
+            <td><code>khach_hang_id</code> INT, <code>vai_id</code> INT, <code>kho_cm</code> REAL, <code>k_cm</code> REAL, <code>hao_hut_pct</code> REAL, <code>du_phong_cm</code> REAL, <code>trang_thai</code> TEXT</td>
+            <td>FK <code>ON DELETE RESTRICT</code> tới <code>khach_hang</code> và <code>vai</code>; <code>trang_thai IN ('CHUA_CAT','DA_CAT')</code></td>
+            <td>Một đơn dùng đúng 1 loại vải (BR-09); lưu riêng khổ lô &amp; hao hụt của từng đơn.</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>hang_muc</strong></td>
+            <td><code>don_hang_id</code> INT, <code>loai</code> TEXT, <code>so_luong</code> INT, <code>dai, rong, cao</code> REAL, <code>l_a, l_b, l_c, l_f</code> REAL, <code>thu_tu</code> INT</td>
+            <td>FK <code>ON DELETE CASCADE</code>; <code>so_luong ≥ 1</code>; <code>L</code> bắt buộc <code>l_f &lt; l_a</code> và <code>l_c &lt; l_b</code></td>
+            <td>Lưu từng món đệm (Văng, Đôn, Tựa, Hộp đệm, Văng L, Gối) theo thứ tự sắp xếp.</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>lan_tinh</strong></td>
+            <td><code>don_hang_id</code> INT, <code>vai_ten, vai_mau</code> TEXT, <code>don_gia, thanh_tien</code> INT, <code>tong_dien_tich_cm2, met_tho, met_can_mua</code> REAL, <code>chi_tiet_json</code> TEXT</td>
+            <td>FK <code>ON DELETE CASCADE</code>; toàn bộ số đo &amp; tiền <code>≥ 0</code>; không cung cấp hàm UPDATE</td>
+            <td>Bản chụp lịch sử bất biến mỗi khi bấm <em>Lưu lần tính</em> (FR-LS-01..03).</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>cai_dat</strong></td>
+            <td><code>khoa</code> TEXT (PK), <code>gia_tri</code> TEXT</td>
+            <td><code>khoa</code> duy nhất (vd: <code>last_backup_at</code>)</td>
+            <td>Lưu mốc thời gian sao lưu gần nhất hiển thị ở màn Cài đặt (FR-SL-03).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Mã SQLite DDL hoàn chỉnh (schema_v1.sql)</h3>
+    <pre><code>PRAGMA foreign_keys = ON;
+PRAGMA journal_mode = WAL;
+
+CREATE TABLE IF NOT EXISTS vai (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  ten             TEXT    NOT NULL CHECK (length(trim(ten)) &gt; 0),
+  mau             TEXT    NOT NULL DEFAULT '',
+  loai            TEXT    NOT NULL CHECK (loai IN ('VAI', 'DA')),
+  co_chieu        INTEGER NOT NULL DEFAULT 0 CHECK (co_chieu IN (0, 1)),
+  kho_mac_dinh_cm REAL    NOT NULL CHECK (kho_mac_dinh_cm &gt; 0),
+  don_gia         INTEGER NOT NULL DEFAULT 0 CHECK (don_gia &gt;= 0),
+  hao_hut_pct     REAL    NOT NULL DEFAULT 5.0 CHECK (hao_hut_pct &gt;= 0 AND hao_hut_pct &lt;= 100),
+  du_phong_cm     REAL    NOT NULL DEFAULT 0.0 CHECK (du_phong_cm &gt;= 0),
+  an              INTEGER NOT NULL DEFAULT 0 CHECK (an IN (0, 1)),
+  tao_luc         TEXT    NOT NULL,
+  sua_luc         TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS khach_hang (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  ten             TEXT    NOT NULL CHECK (length(trim(ten)) &gt; 0),
+  tao_luc         TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS don_hang (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  khach_hang_id   INTEGER NOT NULL REFERENCES khach_hang(id) ON DELETE RESTRICT,
+  vai_id          INTEGER NOT NULL REFERENCES vai(id)        ON DELETE RESTRICT,
+  kho_cm          REAL    NOT NULL CHECK (kho_cm &gt; 0),
+  k_cm            REAL    NOT NULL DEFAULT 0.0 CHECK (k_cm &gt;= 0),
+  hao_hut_pct     REAL    NOT NULL DEFAULT 5.0 CHECK (hao_hut_pct &gt;= 0 AND hao_hut_pct &lt;= 100),
+  du_phong_cm     REAL    NOT NULL DEFAULT 0.0 CHECK (du_phong_cm &gt;= 0),
+  trang_thai      TEXT    NOT NULL DEFAULT 'CHUA_CAT' CHECK (trang_thai IN ('CHUA_CAT', 'DA_CAT')),
+  ghi_chu         TEXT    NOT NULL DEFAULT '',
+  tao_luc         TEXT    NOT NULL,
+  sua_luc         TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS hang_muc (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  don_hang_id     INTEGER NOT NULL REFERENCES don_hang(id) ON DELETE CASCADE,
+  loai            TEXT    NOT NULL CHECK (loai IN ('HOP', 'L', 'GOI')),
+  ten             TEXT    NOT NULL CHECK (length(trim(ten)) &gt; 0),
+  so_luong        INTEGER NOT NULL DEFAULT 1 CHECK (so_luong &gt;= 1),
+  dai             REAL    CHECK (dai  IS NULL OR dai  &gt; 0),
+  rong            REAL    CHECK (rong IS NULL OR rong &gt; 0),
+  cao             REAL    CHECK (cao  IS NULL OR cao  &gt; 0),
+  l_a             REAL    CHECK (l_a  IS NULL OR l_a  &gt; 0),
+  l_b             REAL    CHECK (l_b  IS NULL OR l_b  &gt; 0),
+  l_c             REAL    CHECK (l_c  IS NULL OR l_c  &gt; 0),
+  l_f             REAL    CHECK (l_f  IS NULL OR l_f  &gt; 0),
+  thu_tu          INTEGER NOT NULL DEFAULT 0,
+  CHECK (
+    (loai = 'HOP' AND dai &gt; 0 AND rong &gt; 0 AND cao &gt; 0)
+    OR (loai = 'GOI' AND dai &gt; 0 AND rong &gt; 0)
+    OR (loai = 'L'   AND l_a &gt; 0 AND l_b &gt; 0 AND l_c &gt; 0 AND l_f &gt; 0 AND cao &gt; 0
+                     AND l_f &lt; l_a AND l_c &lt; l_b)
+  )
+);
+
+CREATE TABLE IF NOT EXISTS lan_tinh (
+  id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+  don_hang_id        INTEGER NOT NULL REFERENCES don_hang(id) ON DELETE CASCADE,
+  tinh_luc           TEXT    NOT NULL,
+  vai_ten            TEXT    NOT NULL,
+  vai_mau            TEXT    NOT NULL DEFAULT '',
+  don_gia            INTEGER NOT NULL CHECK (don_gia &gt;= 0),
+  kho_cm             REAL    NOT NULL CHECK (kho_cm &gt; 0),
+  k_cm               REAL    NOT NULL CHECK (k_cm &gt;= 0),
+  hao_hut_pct        REAL    NOT NULL CHECK (hao_hut_pct &gt;= 0 AND hao_hut_pct &lt;= 100),
+  du_phong_cm        REAL    NOT NULL CHECK (du_phong_cm &gt;= 0),
+  tong_dien_tich_cm2 REAL    NOT NULL CHECK (tong_dien_tich_cm2 &gt;= 0),
+  met_tho            REAL    NOT NULL CHECK (met_tho &gt;= 0),
+  met_can_mua        REAL    NOT NULL CHECK (met_can_mua &gt;= 0),
+  thanh_tien         INTEGER NOT NULL CHECK (thanh_tien &gt;= 0),
+  chi_tiet_json      TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cai_dat (
+  khoa            TEXT PRIMARY KEY,
+  gia_tri         TEXT NOT NULL
+);
+
+-- Chỉ mục tối ưu truy vấn theo SRS 5.3 và NFR-02
+CREATE INDEX IF NOT EXISTS idx_don_hang_trang_thai_tao_luc ON don_hang(trang_thai, tao_luc DESC);
+CREATE INDEX IF NOT EXISTS idx_don_hang_khach_hang_id      ON don_hang(khach_hang_id);
+CREATE INDEX IF NOT EXISTS idx_don_hang_vai_id             ON don_hang(vai_id);
+CREATE INDEX IF NOT EXISTS idx_hang_muc_don_hang_thu_tu    ON hang_muc(don_hang_id, thu_tu ASC);
+CREATE INDEX IF NOT EXISTS idx_lan_tinh_don_hang_tinh_luc  ON lan_tinh(don_hang_id, tinh_luc DESC);
+CREATE INDEX IF NOT EXISTS idx_lan_tinh_tinh_luc           ON lan_tinh(tinh_luc DESC);
+CREATE INDEX IF NOT EXISTS idx_khach_hang_ten              ON khach_hang(ten COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS idx_vai_an_ten_mau              ON vai(an, ten COLLATE NOCASE, mau COLLATE NOCASE);
+
+PRAGMA user_version = 1;</code></pre>
+  </section>
+
+  <!-- SECTION 6: JSON SNAPSHOT, BACKUP FORMAT & TRANSACTIONS -->
+  <section class="sec">
+    <h2>Cấu trúc JSON cho bản chụp lịch sử, file sao lưu và giao dịch nguyên tử</h2>
+    <div class="grid-12">
+      <div class="col-6">
+        <h3>1. Định dạng <code>lan_tinh.chi_tiet_json</code></h3>
+        <p>Lưu đủ kích thước đầu vào để phục vụ nút <strong>Dùng lại</strong> (FR-LS-03) cùng diện tích từng mặt (FR-TINH-06) và danh sách mảnh vượt khổ (FR-TINH-04).</p>
+        <pre><code>{
+  "version": 1,
+  "items": [
+    {
+      "loai": "L",
+      "ten": "Văng chữ L",
+      "so_luong": 1,
+      "input": { "l_a": 250, "l_b": 200, "l_c": 60, "l_f": 60, "cao": 15 },
+      "derived": { "d": 190, "e": 140 },
+      "dien_tich_cm2": {
+        "mat_tren": 24304,
+        "mat_duoi": 24304,
+        "mat_ben": 15436,
+        "tong": 64044
+      }
+    }
+  ],
+  "canh_bao_vuot_kho": [
+    { "hang_muc": "Văng chữ L", "kich_thuoc": "252 × 202 cm", "kho_cm": 145 }
+  ]
+}</code></pre>
+      </div>
+      <div class="col-6">
+        <h3>2. Định dạng File sao lưu toàn bộ (FR-SL-01)</h3>
+        <p>File JSON xuất ra mang kèm <code>schema_version</code> để ứng dụng kiểm tra tương thích trước khi mở hộp thoại xác nhận ghi đè (FR-SL-02).</p>
+        <pre><code>{
+  "app": "tiem-dem-ghe",
+  "schema_version": 1,
+  "exported_at": "2026-11-30T09:50:00+07:00",
+  "counts": {
+    "vai": 16,
+    "khach_hang": 35,
+    "don_hang": 48,
+    "hang_muc": 182,
+    "lan_tinh": 64
+  },
+  "data": {
+    "vai": [],
+    "khach_hang": [],
+    "don_hang": [],
+    "hang_muc": [],
+    "lan_tinh": []
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="callout">
+      Mọi thao tác ghi đa bảng (lưu đơn kèm hạng mục và khôi phục bản sao lưu) phải bọc trong một giao dịch <code>withExclusiveTransactionAsync</code> để tuyệt đối không tồn tại đơn hàng thiếu hạng mục hay dữ liệu bị xóa nửa chừng khi gặp lỗi.
+    </div>
+
+    <!-- TABLE 3: Indexing, Transactions & Migration -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nghiệp vụ / Rủi ro</th>
+            <th>Cơ chế SQLite áp dụng</th>
+            <th>Chi tiết thực thi trong <code>expo-sqlite</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Mở 1.000 đơn &lt; 1 giây</strong><br><span class="mono">NFR-02</span></td>
+            <td>WAL + Chỉ mục ghép <code>(trang_thai, tao_luc DESC)</code></td>
+            <td>Truy vấn danh sách đơn kèm <code>LEFT JOIN</code> bản chụp mới nhất hoặc số mét tính sẵn; phân trang 30 dòng/lượt cuộn trong <code>FlatList</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Lưu đơn &amp; hạng mục</strong><br><span class="mono">SRS 5.3, NFR-04</span></td>
+            <td>1 Transaction ghi đồng thời</td>
+            <td>Chạy <code>INSERT/UPDATE don_hang</code> → xóa hạng mục cũ (nếu sửa) → <code>INSERT</code> lại danh sách <code>hang_muc</code> theo <code>thu_tu</code> trong cùng transaction.</td>
+          </tr>
+          <tr>
+            <td><strong>Phục hồi file JSON</strong><br><span class="mono">FR-SL-02, NFR-04</span></td>
+            <td>Validate trước → Atomic Replace</td>
+            <td>Parse &amp; kiểm tra <code>schema_version &lt;= CURRENT</code> → <code>BEGIN IMMEDIATE</code> → xóa theo thứ tự ngược (<code>lan_tinh</code>, <code>hang_muc</code>, <code>don_hang</code>, <code>vai</code>, <code>khach_hang</code>) → chèn giữ nguyên <code>id</code> → <code>COMMIT</code> (lỗi thì <code>ROLLBACK</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>Nâng cấp lược đồ</strong><br><span class="mono">NFR-07</span></td>
+            <td><code>PRAGMA user_version</code></td>
+            <td>Khi khởi động app, đọc <code>user_version</code>; chạy tuần tự các hàm migration <code>v1 → v2 → ...</code> trong transaction rồi cập nhật <code>PRAGMA user_version</code> mới.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="spec-cols">
+      <div class="spec-col">
+        <h3>Chuẩn hóa số thực &amp; làm tròn</h3>
+        <p>Lưu số thực nguyên gốc vào SQLite, nhưng ở tầng tính toán luôn áp dụng <code>Math.ceil((x * 10) - 1e-9) / 10</code> (SRS 4.6) để <code>2,3 m</code> không bị nhảy sai thành <code>2,4 m</code> (TC-08).</p>
+      </div>
+      <div class="spec-col">
+        <h3>Khởi tạo kết nối an toàn</h3>
+        <p>SQLite tắt khóa ngoại theo mặc định trên mỗi phiên kết nối mới; luôn thực thi <code>PRAGMA foreign_keys = ON;</code> ngay trong hàm mở database singleton.</p>
+      </div>
+      <div class="spec-col">
+        <h3>Sẵn sàng cho Giai đoạn 2</h3>
+        <p>Khi triển khai bản vẽ xếp mảnh trên khổ vải (UR-16), chỉ cần tăng <code>PRAGMA user_version = 2</code> và bổ sung cột <code>bo_tri_manh_json</code> vào bảng <code>lan_tinh</code> mà không ảnh hưởng dữ liệu cũ.</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
