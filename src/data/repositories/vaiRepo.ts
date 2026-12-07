@@ -1,7 +1,7 @@
 /** Danh mục vải (FR-VAI-01..04). */
-import { kiemTraVai, type VaiInput } from '../../domain/validators';
 import { boDau } from '../../domain/formatters';
 import type { Vai } from '../../domain/types';
+import { kiemTraVai, type VaiInput } from '../../domain/validators';
 import { LoiDuLieu } from '../errors';
 import type { Db } from '../sql';
 
@@ -16,6 +16,7 @@ export interface VaiRow {
   hao_hut_pct: number;
   du_phong_cm: number;
   an: number;
+  anh_uri: string;
   so_don: number;
 }
 
@@ -42,19 +43,18 @@ function mapVai(r: VaiRow): VaiDong {
     haoHutPct: r.hao_hut_pct,
     duPhongCm: r.du_phong_cm,
     an: r.an === 1,
+    anhUri: r.anh_uri ?? '',
     soDon: r.so_don,
   };
 }
 
-/** Tìm theo tên và màu, không phân biệt hoa thường/dấu. Vải đã ẩn chỉ hiện khi `hienDaAn`. */
+/** Tìm theo tên vải, không phân biệt hoa thường/dấu. Vải đã ẩn chỉ hiện khi `hienDaAn`. */
 export async function listVai(db: Db, loc: LocVai = {}): Promise<VaiDong[]> {
   const rows = await db.getAllAsync<VaiRow>(
-    `${SELECT_VAI} ${loc.hienDaAn ? '' : 'WHERE v.an = 0'} ORDER BY v.ten COLLATE NOCASE, v.mau COLLATE NOCASE`,
+    `${SELECT_VAI} ${loc.hienDaAn ? '' : 'WHERE v.an = 0'} ORDER BY v.ten COLLATE NOCASE`,
   );
   const k = boDau(loc.tuKhoa ?? '').trim();
-  return rows
-    .map(mapVai)
-    .filter((v) => k === '' || boDau(v.ten).includes(k) || boDau(v.mau).includes(k));
+  return rows.map(mapVai).filter((v) => k === '' || boDau(v.ten).includes(k));
 }
 
 export async function getVai(db: Db, id: number): Promise<VaiDong | null> {
@@ -62,19 +62,33 @@ export async function getVai(db: Db, id: number): Promise<VaiDong | null> {
   return r ? mapVai(r) : null;
 }
 
-function kiemTraHopLe(input: VaiInput): VaiInput {
+function kiemTraHopLe(input: VaiInput): {
+  ten: string;
+  loai: 'VAI' | 'DA';
+  coChieu: boolean;
+  khoMacDinhCm: number;
+  donGia: number;
+  anhUri: string;
+} {
   const loi = kiemTraVai(input);
   if (loi.length > 0) throw new LoiDuLieu(loi.join('; '));
-  return { ...input, ten: input.ten.trim(), mau: input.mau.trim() };
+  return {
+    ten: input.ten.trim(),
+    loai: input.loai,
+    coChieu: input.coChieu,
+    khoMacDinhCm: input.khoMacDinhCm,
+    donGia: input.donGia,
+    anhUri: (input.anhUri ?? '').trim(),
+  };
 }
 
 export async function themVai(db: Db, input: VaiInput): Promise<number> {
   const v = kiemTraHopLe(input);
   const now = new Date().toISOString();
   const r = await db.runAsync(
-    `INSERT INTO vai(ten,mau,loai,co_chieu,kho_mac_dinh_cm,don_gia,hao_hut_pct,du_phong_cm,an,tao_luc,sua_luc)
-     VALUES (?,?,?,?,?,?,?,?,0,?,?)`,
-    [v.ten, v.mau, v.loai, v.coChieu ? 1 : 0, v.khoMacDinhCm, v.donGia, v.haoHutPct, v.duPhongCm, now, now],
+    `INSERT INTO vai(ten,mau,loai,co_chieu,kho_mac_dinh_cm,don_gia,hao_hut_pct,du_phong_cm,an,anh_uri,tao_luc,sua_luc)
+     VALUES (?,'',?,?,?,?,0,0,0,?,?,?)`,
+    [v.ten, v.loai, v.coChieu ? 1 : 0, v.khoMacDinhCm, v.donGia, v.anhUri, now, now],
   );
   return r.lastInsertRowId;
 }
@@ -83,9 +97,9 @@ export async function themVai(db: Db, input: VaiInput): Promise<number> {
 export async function suaVai(db: Db, id: number, input: VaiInput): Promise<void> {
   const v = kiemTraHopLe(input);
   const r = await db.runAsync(
-    `UPDATE vai SET ten=?, mau=?, loai=?, co_chieu=?, kho_mac_dinh_cm=?, don_gia=?, hao_hut_pct=?, du_phong_cm=?, sua_luc=?
+    `UPDATE vai SET ten=?, mau='', loai=?, co_chieu=?, kho_mac_dinh_cm=?, don_gia=?, hao_hut_pct=0, du_phong_cm=0, anh_uri=?, sua_luc=?
      WHERE id=?`,
-    [v.ten, v.mau, v.loai, v.coChieu ? 1 : 0, v.khoMacDinhCm, v.donGia, v.haoHutPct, v.duPhongCm, new Date().toISOString(), id],
+    [v.ten, v.loai, v.coChieu ? 1 : 0, v.khoMacDinhCm, v.donGia, v.anhUri, new Date().toISOString(), id],
   );
   if (r.changes === 0) throw new LoiDuLieu('Không tìm thấy vải');
 }

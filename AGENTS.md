@@ -37,5 +37,5 @@
 * Chiều dài lưu theo **cm**, diện tích tính theo **cm²** (hiển thị kèm **m²**), tiền lưu số nguyên đồng (`INTEGER`).
 * Giao diện 100% tiếng Việt, dùng được một tay: chữ ≥ 16sp, vùng chạm ≥ 48dp (hằng số trong `src/ui/theme.ts`).
 * Không tự ý thêm tính năng ngoài phạm vi v0.1: không đăng nhập, không tồn kho cuộn, không tính công thợ, chưa vẽ sơ đồ xếp mảnh.
-* Jest dùng preset `jest-expo`; test lớp data chạy trên `better-sqlite3` in-memory qua giao diện `SqlExecutor`.
+* Jest dùng preset `jest-expo`; test lớp data chạy trên `node:sqlite` (`DatabaseSync`) in-memory qua giao diện `SqlExecutor` / `Db`.
 

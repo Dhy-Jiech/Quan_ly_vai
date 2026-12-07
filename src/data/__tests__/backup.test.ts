@@ -2,19 +2,19 @@ import { exportBackupJson, parseBackup, restoreBackup } from '../backup';
 import { getCaiDat, KHOA_LAST_BACKUP, setCaiDat } from '../repositories/caiDatRepo';
 import { taoDbTest } from './testDb';
 
-async function seed(raw: import('better-sqlite3').Database) {
+async function seed(raw: import('node:sqlite').DatabaseSync) {
   raw.exec(`
     INSERT INTO khach_hang(id,ten,tao_luc) VALUES (1,'Anh Ba','t');
-    INSERT INTO vai(id,ten,mau,loai,kho_mac_dinh_cm,don_gia,tao_luc,sua_luc) VALUES (1,'Nhung','Xám','VAI',145,120000,'t','t');
-    INSERT INTO don_hang(id,khach_hang_id,vai_id,kho_cm,tao_luc,sua_luc) VALUES (1,1,1,145,'t','t');
+    INSERT INTO vai(id,ten,mau,loai,kho_mac_dinh_cm,don_gia,anh_uri,tao_luc,sua_luc) VALUES (1,'Nhung','','VAI',145,120000,'file:///a.jpg','t','t');
+    INSERT INTO don_hang(id,khach_hang_id,vai_id,ten_don,kho_cm,tao_luc,sua_luc) VALUES (1,1,1,'Bộ góc phòng khách',145,'t','t');
     INSERT INTO hang_muc(id,don_hang_id,loai,ten,so_luong,dai,rong,cao) VALUES (1,1,'HOP','Văng',1,180,60,15);
     INSERT INTO lan_tinh(id,don_hang_id,tinh_luc,vai_ten,vai_mau,don_gia,kho_cm,k_cm,hao_hut_pct,du_phong_cm,tong_dien_tich_cm2,met_tho,met_can_mua,thanh_tien,chi_tiet_json)
-      VALUES (1,1,'t','Nhung','Xám',120000,145,2,5,0,30864,2.1286,2.3,276000,'{}');
+      VALUES (1,1,'t','Nhung','',120000,145,2,5,0,30864,2.1286,2.3,276000,'{}');
     INSERT INTO cai_dat(khoa,gia_tri) VALUES ('khac','x');
   `);
 }
 
-const dem = (raw: import('better-sqlite3').Database, b: string) =>
+const dem = (raw: import('node:sqlite').DatabaseSync, b: string) =>
   (raw.prepare(`SELECT COUNT(*) c FROM ${b}`).get() as { c: number }).c;
 
 describe('backup', () => {
@@ -81,6 +81,27 @@ describe('backup', () => {
     const hong = JSON.parse((await exportBackupJson(src.db)).json);
     delete hong.tables.vai[0].don_gia;
     expect(() => parseBackup(JSON.stringify(hong))).toThrow('thiếu cột "don_gia"');
+  });
+
+  it('nhập file sao lưu schemaVersion 1 tự gán ten_don="" và anh_uri=""', async () => {
+    const src = await taoDbTest();
+    await seed(src.raw);
+    const v2 = JSON.parse((await exportBackupJson(src.db)).json);
+    expect(v2.schemaVersion).toBe(3);
+    expect(v2.tables.don_hang[0].ten_don).toBe('Bộ góc phòng khách');
+    expect(v2.tables.vai[0].anh_uri).toBe('file:///a.jpg');
+
+    // Giả lập file sao lưu v1 không có ten_don và anh_uri
+    v2.schemaVersion = 1;
+    delete v2.tables.don_hang[0].ten_don;
+    delete v2.tables.vai[0].anh_uri;
+
+    const dst = await taoDbTest();
+    await restoreBackup(dst.db, parseBackup(JSON.stringify(v2)));
+    const don = { ...(dst.raw.prepare('SELECT ten_don FROM don_hang WHERE id = 1').get() as Record<string, unknown>) };
+    const vai = { ...(dst.raw.prepare('SELECT anh_uri FROM vai WHERE id = 1').get() as Record<string, unknown>) };
+    expect(don).toEqual({ ten_don: '' });
+    expect(vai).toEqual({ anh_uri: '' });
   });
 });
 

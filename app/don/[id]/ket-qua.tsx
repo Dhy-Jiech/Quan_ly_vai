@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { getDb } from '../../../src/data/db';
@@ -7,8 +7,7 @@ import { thongBaoLoi } from '../../../src/data/errors';
 import { getDonHang, type DonHangChiTiet } from '../../../src/data/repositories/donHangRepo';
 import { saveSnapshot } from '../../../src/data/repositories/lanTinhRepo';
 import { soSanhKho, tinhDon } from '../../../src/domain/calculator';
-import { formatM2, formatMeters, formatSo, formatTien, parseVietnameseDecimal } from '../../../src/domain/formatters';
-import { buildZaloSlip } from '../../../src/domain/templates';
+import { buildZaloSlip, formatM2, formatMeters, formatSo, formatTien, parseVietnameseDecimal } from '../../../src/domain/formatters';
 import { Banner } from '../../../src/ui/components/Banner';
 import { DecimalInput } from '../../../src/ui/components/DecimalInput';
 import { PrimaryButton } from '../../../src/ui/components/PrimaryButton';
@@ -42,7 +41,13 @@ export default function KetQuaScreen() {
   const [khoMoiText, setKhoMoiText] = useState('');
   const [loiKhoMoi, setLoiKhoMoi] = useState<string | undefined>(undefined);
   const [dangLuuSnap, setDangLuuSnap] = useState(false);
-  const [thongBao, setThongBao] = useState<{ loai: 'ok' | 'loi'; text: string } | null>(null);
+  const [loiThaoTac, setLoiThaoTac] = useState<string | null>(null);
+
+  const hienToast = (msg: string) => {
+    if (Platform.OS === 'android') {
+      ToastAndroid.show(msg, ToastAndroid.SHORT);
+    }
+  };
 
   useEffect(() => {
     if (don) {
@@ -73,7 +78,7 @@ export default function KetQuaScreen() {
 
   const phieuZalo = useMemo(() => {
     if (!don || !ketQua) return '';
-    return buildZaloSlip(don.tenVai, don.mauVai, ketQua.metCanMua);
+    return buildZaloSlip(don.tenVai, ketQua.metCanMua);
   }, [don, ketQua]);
 
   const onThemKho = () => {
@@ -103,12 +108,15 @@ export default function KetQuaScreen() {
   const onLuuLanTinh = async () => {
     if (!don) return;
     setDangLuuSnap(true);
-    setThongBao(null);
+    setLoiThaoTac(null);
     try {
       await saveSnapshot(await getDb(), don.id);
-      setThongBao({ loai: 'ok', text: 'Đã lưu lần tính vào lịch sử' });
+      hienToast('Đã lưu đơn');
+      router.replace('/(tabs)/don');
     } catch (e) {
-      setThongBao({ loai: 'loi', text: thongBaoLoi(e) });
+      const msg = thongBaoLoi(e);
+      setLoiThaoTac(msg);
+      hienToast(msg);
     } finally {
       setDangLuuSnap(false);
     }
@@ -116,21 +124,26 @@ export default function KetQuaScreen() {
 
   const onSaoChepZalo = async () => {
     if (!phieuZalo) return;
+    setLoiThaoTac(null);
     try {
       await Clipboard.setStringAsync(phieuZalo);
-      setThongBao({ loai: 'ok', text: 'Đã sao chép phiếu gửi Zalo' });
+      hienToast('Đã sao chép phiếu Zalo');
+      router.replace('/(tabs)/don');
     } catch (e) {
-      setThongBao({ loai: 'loi', text: thongBaoLoi(e) });
+      const msg = thongBaoLoi(e);
+      setLoiThaoTac(msg);
+      hienToast(msg);
     }
   };
 
+  const tieuDeDon = don ? don.tenDon.trim() || don.tenKhach : '';
+
   return (
     <KeyboardAvoidingView style={styles.nen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: don ? `Kết quả · ${don.tenKhach}` : 'Kết quả tính' }} />
+      <Stack.Screen options={{ title: tieuDeDon ? `Kết quả · ${tieuDeDon}` : 'Kết quả tính' }} />
 
       <ScrollView contentContainerStyle={styles.noiDung} keyboardShouldPersistTaps="handled">
         {loi ? <Banner loai="loi" noiDung={loi} /> : null}
-        {thongBao ? <Banner loai={thongBao.loai} noiDung={thongBao.text} /> : null}
 
         {!don ? (
           <Text style={styles.chuTrong}>Đang tải dữ liệu đơn hàng...</Text>
@@ -150,8 +163,7 @@ export default function KetQuaScreen() {
                 </Text>
                 <Text style={styles.heroDong}>Số mét thô: {formatMeters(ketQua.metTho, 4)}</Text>
                 <Text style={styles.heroDong}>
-                  {don.tenVai}
-                  {don.mauVai ? ` · ${don.mauVai}` : ''} · Khổ {formatSo(don.khoCm)} cm · k = {formatSo(don.kCm)} cm · Hao{' '}
+                  {don.tenVai} · Khổ {formatSo(don.khoCm)} cm · k = {formatSo(don.kCm)} cm · Hao{' '}
                   {formatSo(don.haoHutPct)}% · DP {formatSo(don.duPhongCm)} cm
                 </Text>
               </View>
@@ -260,10 +272,16 @@ export default function KetQuaScreen() {
         )}
       </ScrollView>
 
+      {loiThaoTac ? (
+        <View style={styles.khungLoiDay}>
+          <Banner loai="loi" noiDung={loiThaoTac} />
+        </View>
+      ) : null}
+
       {don && ketQua ? (
         <View style={styles.chan}>
           <View style={styles.cot}>
-            <SecondaryButton nhan="Lưu lần tính" loading={dangLuuSnap} onPress={() => void onLuuLanTinh()} />
+            <SecondaryButton nhan="Lưu" loading={dangLuuSnap} onPress={() => void onLuuLanTinh()} />
           </View>
           <View style={styles.cot}>
             <PrimaryButton nhan="Sao chép Zalo" onPress={() => void onSaoChepZalo()} />
@@ -379,6 +397,7 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   noiDungPhieu: { fontSize: fontSize.vua, fontWeight: '700', color: colors.chu, lineHeight: 28 },
+  khungLoiDay: { paddingHorizontal: 12, paddingTop: 8, backgroundColor: colors.nen },
   chan: {
     flexDirection: 'row',
     gap: kichThuoc.khoangCach,

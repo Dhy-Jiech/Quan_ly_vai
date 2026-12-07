@@ -1,29 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { getDb } from '../../src/data/db';
 import { thongBaoLoi } from '../../src/data/errors';
 import {
-  dungLaiLanTinh,
   listLanTinh,
   type LanTinhRecord,
 } from '../../src/data/repositories/lanTinhRepo';
 import {
+  buildZaloSlip,
   formatM2,
   formatMeters,
   formatNgayGio,
   formatSo,
   formatTien,
 } from '../../src/domain/formatters';
-import { buildZaloSlip } from '../../src/domain/templates';
 import type { HangMuc } from '../../src/domain/types';
 import { Banner } from '../../src/ui/components/Banner';
-import { ConfirmDialog } from '../../src/ui/components/ConfirmDialog';
 import { FormModal } from '../../src/ui/components/FormModal';
 import { PrimaryButton } from '../../src/ui/components/PrimaryButton';
 import { SecondaryButton } from '../../src/ui/components/SecondaryButton';
 import { useTaiDuLieu } from '../../src/ui/hooks/useTaiDuLieu';
+import { setReuseHangMuc } from '../../src/ui/reuseDraft';
 import { colors, fontSize, kichThuoc } from '../../src/ui/theme';
 
 function moTaKichThuoc(h: HangMuc): string {
@@ -53,8 +51,6 @@ export default function LichSuScreen() {
   }, [parsedParam]);
 
   const [chiTiet, setChiTiet] = useState<LanTinhRecord | null>(null);
-  const [snapDungLai, setSnapDungLai] = useState<LanTinhRecord | null>(null);
-  const [dangDungLai, setDangDungLai] = useState(false);
   const [thongBao, setThongBao] = useState<{ loai: 'ok' | 'loi'; text: string } | null>(null);
   const [thongBaoModal, setThongBaoModal] = useState<{ loai: 'ok' | 'loi'; text: string } | null>(null);
 
@@ -70,35 +66,37 @@ export default function LichSuScreen() {
   };
 
   const onSaoChepZalo = async (snap: LanTinhRecord) => {
-    const phieu = buildZaloSlip(snap.vaiTen, snap.vaiMau, snap.metCanMua);
+    const phieu = buildZaloSlip(snap.vaiTen, snap.metCanMua);
     try {
       await Clipboard.setStringAsync(phieu);
-      setThongBaoModal({ loai: 'ok', text: 'Đã sao chép phiếu gửi Zalo' });
+      if (Platform.OS === 'android') {
+        ToastAndroid.show('Đã sao chép phiếu Zalo', ToastAndroid.SHORT);
+      } else {
+        setThongBaoModal({ loai: 'ok', text: 'Đã sao chép phiếu Zalo' });
+      }
     } catch (e) {
       setThongBaoModal({ loai: 'loi', text: thongBaoLoi(e) });
     }
   };
 
-  const onXacNhanDungLai = async () => {
-    if (!snapDungLai) return;
-    setDangDungLai(true);
-    setThongBao(null);
-    try {
-      const targetDonId = await dungLaiLanTinh(await getDb(), snapDungLai.id);
-      setSnapDungLai(null);
+  /** Đọc duy nhất danh sách hạng mục + kích thước từ chi_tiet_json rồi mở màn Tạo đơn mới. */
+  const onDungLai = useCallback(
+    (snap: LanTinhRecord) => {
+      const hangMuc = snap.chiTiet.hangMuc ?? [];
+      if (hangMuc.length === 0) {
+        setThongBao({ loai: 'loi', text: 'Bản chụp này không có danh sách hạng mục để dùng lại.' });
+        return;
+      }
+      setThongBao(null);
+      setReuseHangMuc(hangMuc);
       setChiTiet(null);
-      router.push(`/don/${targetDonId}/hang-muc`);
-    } catch (e) {
-      setThongBao({ loai: 'loi', text: thongBaoLoi(e) });
-      setSnapDungLai(null);
-    } finally {
-      setDangDungLai(false);
-    }
-  };
+      router.push('/don/form?dungLai=1');
+    },
+    [router],
+  );
 
   const renderItem = useCallback(
     ({ item }: { item: LanTinhRecord }) => {
-      const vaiMoTa = [item.vaiTen, item.vaiMau].filter(Boolean).join(' · ');
       return (
         <View style={styles.the}>
           <View style={styles.hangTren}>
@@ -115,7 +113,7 @@ export default function LichSuScreen() {
           </View>
 
           <Text style={styles.moTaVai}>
-            {vaiMoTa} · Khổ {formatSo(item.khoCm)} cm · k = {formatSo(item.kCm)} cm · Hao {formatSo(item.haoHutPct)}%
+            {item.vaiTen} · Khổ {formatSo(item.khoCm)} cm · k = {formatSo(item.kCm)} cm · Hao {formatSo(item.haoHutPct)}%
             {item.duPhongCm > 0 ? ` · DP ${formatSo(item.duPhongCm)} cm` : ''}
           </Text>
 
@@ -131,7 +129,7 @@ export default function LichSuScreen() {
               <Text style={styles.chuNutPhu}>Xem chi tiết</Text>
             </Pressable>
             <Pressable
-              onPress={() => setSnapDungLai(item)}
+              onPress={() => onDungLai(item)}
               style={[styles.nutPhu, styles.nutDungLai]}
               accessibilityRole="button"
             >
@@ -141,10 +139,10 @@ export default function LichSuScreen() {
         </View>
       );
     },
-    [],
+    [onDungLai],
   );
 
-  const phieuChiTiet = chiTiet ? buildZaloSlip(chiTiet.vaiTen, chiTiet.vaiMau, chiTiet.metCanMua) : '';
+  const phieuChiTiet = chiTiet ? buildZaloSlip(chiTiet.vaiTen, chiTiet.metCanMua) : '';
   const tenKhachDangLoc = dsLanTinh && dsLanTinh.length > 0 ? dsLanTinh[0].tenKhach : null;
 
   return (
@@ -222,10 +220,7 @@ export default function LichSuScreen() {
 
             <View style={styles.khoiChiTiet}>
               <Text style={styles.tieuDeKhoi}>Thông số tại thời điểm tính</Text>
-              <Text style={styles.dongThongSo}>
-                Vải: {chiTiet.vaiTen}
-                {chiTiet.vaiMau ? ` · ${chiTiet.vaiMau}` : ''}
-              </Text>
+              <Text style={styles.dongThongSo}>Vải: {chiTiet.vaiTen}</Text>
               <Text style={styles.dongThongSo}>Đơn giá: {formatTien(chiTiet.donGia)}/m</Text>
               <Text style={styles.dongThongSo}>
                 Khổ {formatSo(chiTiet.khoCm)} cm · k = {formatSo(chiTiet.kCm)} cm · Hao {formatSo(chiTiet.haoHutPct)}% · DP{' '}
@@ -281,24 +276,10 @@ export default function LichSuScreen() {
               </View>
             </View>
 
-            <SecondaryButton nhan="Dùng lại bản chụp này" onPress={() => setSnapDungLai(chiTiet)} />
+            <SecondaryButton nhan="Dùng lại kích thước để tạo đơn mới" onPress={() => onDungLai(chiTiet)} />
           </View>
         ) : null}
       </FormModal>
-
-      <ConfirmDialog
-        visible={!!snapDungLai}
-        tieuDe="Dùng lại bản chụp này?"
-        noiDung={
-          snapDungLai
-            ? `Thông số (khổ, k, hao hụt, dự phòng) và danh sách hạng mục hiện tại của đơn "${snapDungLai.tenKhach}" sẽ được thay bằng dữ liệu từ bản chụp lúc ${formatNgayGio(snapDungLai.tinhLuc)}. Bản chụp cũ trong lịch sử vẫn được giữ nguyên.`
-            : ''
-        }
-        nhanXacNhan="Dùng lại"
-        loading={dangDungLai}
-        onXacNhan={() => void onXacNhanDungLai()}
-        onHuy={() => setSnapDungLai(null)}
-      />
     </View>
   );
 }

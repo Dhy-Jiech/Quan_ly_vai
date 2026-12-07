@@ -15,6 +15,7 @@ export interface Vai {
   haoHutPct: number;
   duPhongCm: number;
   an: boolean;
+  anhUri: string;
 }
 
 export interface KhachHang {

@@ -12,28 +12,33 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { getDb } from '../../src/data/db';
 import { thongBaoLoi } from '../../src/data/errors';
-import { getDonHang, suaDonHang, taoDonHang } from '../../src/data/repositories/donHangRepo';
+import { getDonHang, suaDonHang, taoDonHang, taoDonHangKemHangMuc } from '../../src/data/repositories/donHangRepo';
 import { listKhach, themKhach, type KhachDong } from '../../src/data/repositories/khachRepo';
 import { getVai, listVai, type VaiDong } from '../../src/data/repositories/vaiRepo';
 import { boDau, formatSo, formatTien, parseVietnameseDecimal } from '../../src/domain/formatters';
+import type { HangMuc } from '../../src/domain/types';
 import { Banner } from '../../src/ui/components/Banner';
 import { DecimalInput } from '../../src/ui/components/DecimalInput';
 import { FormModal } from '../../src/ui/components/FormModal';
 import { PrimaryButton } from '../../src/ui/components/PrimaryButton';
 import { SecondaryButton } from '../../src/ui/components/SecondaryButton';
 import { TextField } from '../../src/ui/components/TextField';
+import { VaiThumbnail } from '../../src/ui/components/VaiThumbnail';
+import { clearReuseHangMuc, getReuseHangMuc } from '../../src/ui/reuseDraft';
 import { colors, fontSize, kichThuoc } from '../../src/ui/theme';
 
 export default function DonFormScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, dungLai } = useLocalSearchParams<{ id?: string; dungLai?: string }>();
   const donId = id ? Number(id) : null;
   const dangSua = donId != null && Number.isInteger(donId) && donId > 0;
+  const [reuseItems] = useState<HangMuc[] | null>(() => (!dangSua && dungLai === '1' ? getReuseHangMuc() : null));
 
   const [dsKhach, setDsKhach] = useState<KhachDong[]>([]);
   const [dsVai, setDsVai] = useState<VaiDong[]>([]);
   const [khachChon, setKhachChon] = useState<KhachDong | null>(null);
   const [vaiChon, setVaiChon] = useState<VaiDong | null>(null);
+  const [tenDon, setTenDon] = useState('');
 
   const [khoText, setKhoText] = useState('');
   const [kText, setKText] = useState('2');
@@ -85,6 +90,7 @@ export default function DonFormScreen() {
         }
         setDsVai(dsVaiHopLe);
         setVaiChon(vaiHienTai);
+        setTenDon(don.tenDon);
         setKhoText(formatSo(don.khoCm));
         setKText(formatSo(don.kCm));
         setHaoHutText(formatSo(don.haoHutPct));
@@ -106,8 +112,6 @@ export default function DonFormScreen() {
   const onChonVai = (v: VaiDong) => {
     setVaiChon(v);
     setKhoText(formatSo(v.khoMacDinhCm));
-    setHaoHutText(formatSo(v.haoHutPct));
-    setDuPhongText(formatSo(v.duPhongCm));
     setMoChonVai(false);
     setTimVai('');
   };
@@ -164,6 +168,7 @@ export default function DonFormScreen() {
       const payload = {
         khachHangId: khachChon.id,
         vaiId: vaiChon.id,
+        tenDon,
         khoCm: kho,
         kCm: k,
         haoHutPct: hao,
@@ -174,6 +179,9 @@ export default function DonFormScreen() {
       if (dangSua && donId != null) {
         await suaDonHang(db, donId, payload);
         targetId = donId;
+      } else if (reuseItems && reuseItems.length > 0) {
+        targetId = await taoDonHangKemHangMuc(db, payload, reuseItems);
+        clearReuseHangMuc();
       } else {
         targetId = await taoDonHang(db, payload);
       }
@@ -192,14 +200,28 @@ export default function DonFormScreen() {
 
   const vaiLoc = useMemo(() => {
     const kw = boDau(timVai).trim();
-    return dsVai.filter((v) => kw === '' || boDau(v.ten).includes(kw) || boDau(v.mau).includes(kw));
+    return dsVai.filter((v) => kw === '' || boDau(v.ten).includes(kw));
   }, [dsVai, timVai]);
 
   return (
     <KeyboardAvoidingView style={styles.nen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ title: dangSua ? 'Sửa thông tin đơn' : 'Tạo đơn mới' }} />
       <ScrollView contentContainerStyle={styles.noiDung} keyboardShouldPersistTaps="handled">
+        {reuseItems && reuseItems.length > 0 ? (
+          <View style={styles.trangThaiDungLai}>
+            <Text style={styles.chuDungLai}>
+              Đang dùng lại kích thước bộ đệm ({reuseItems.length} hạng mục) để tạo đơn mới
+            </Text>
+          </View>
+        ) : null}
         {loiChung ? <Banner loai="loi" noiDung={loiChung} /> : null}
+
+        <TextField
+          nhan="Tên đơn hàng"
+          value={tenDon}
+          onChangeText={setTenDon}
+          placeholder="Ví dụ: Bộ góc phòng khách tầng 1"
+        />
 
         {/* Chọn khách hàng + nút + Nhanh */}
         <View style={styles.nhom}>
@@ -242,7 +264,7 @@ export default function DonFormScreen() {
           >
             <Text style={vaiChon ? styles.chuGiaTri : styles.chuGoiY} numberOfLines={2}>
               {vaiChon
-                ? `${vaiChon.ten}${vaiChon.mau ? ` · ${vaiChon.mau}` : ''} (${vaiChon.loai === 'DA' ? 'Da' : 'Vải'}${vaiChon.an ? ' · Đã ẩn' : ''})`
+                ? `${vaiChon.ten} (${vaiChon.loai === 'DA' ? 'Da' : 'Vải'}${vaiChon.an ? ' · Đã ẩn' : ''})`
                 : 'Chạm để chọn vải / da...'}
             </Text>
           </Pressable>
@@ -339,7 +361,7 @@ export default function DonFormScreen() {
           </View>
         }
       >
-        <TextField value={timVai} onChangeText={setTimVai} placeholder="Tìm theo tên hoặc màu..." />
+        <TextField value={timVai} onChangeText={setTimVai} placeholder="Tìm theo tên vải..." />
         <FlatList
           data={vaiLoc}
           scrollEnabled={false}
@@ -347,16 +369,19 @@ export default function DonFormScreen() {
           renderItem={({ item }) => (
             <Pressable
               onPress={() => onChonVai(item)}
-              style={[styles.dongChon, vaiChon?.id === item.id && styles.dongDangChon]}
+              style={[styles.dongChon, styles.dongChonVai, vaiChon?.id === item.id && styles.dongDangChon]}
             >
-              <Text style={styles.tenDongChon}>
-                {item.ten}
-                {item.mau ? ` · ${item.mau}` : ''}
-                {item.an ? ' (Đã ẩn)' : ''}
-              </Text>
-              <Text style={styles.phuDongChon}>
-                {item.loai === 'DA' ? 'Da' : 'Vải'} · Khổ {formatSo(item.khoMacDinhCm)} cm · {formatTien(item.donGia)}/m · Hao {formatSo(item.haoHutPct)}%
-              </Text>
+              <VaiThumbnail uri={item.anhUri} size={56} />
+              <View style={styles.cot}>
+                <Text style={styles.tenDongChon}>
+                  {item.ten}
+                  {item.an ? ' (Đã ẩn)' : ''}
+                </Text>
+                <Text style={styles.phuDongChon}>
+                  {item.loai === 'DA' ? 'Da' : 'Vải'} · {item.coChieu ? 'Có chiều' : 'Không chiều'} · Khổ{' '}
+                  {formatSo(item.khoMacDinhCm)} cm · {formatTien(item.donGia)}/m
+                </Text>
+              </View>
             </Pressable>
           )}
           ListEmptyComponent={
@@ -371,6 +396,15 @@ export default function DonFormScreen() {
 const styles = StyleSheet.create({
   nen: { flex: 1, backgroundColor: colors.nen },
   noiDung: { padding: 16, paddingBottom: 28 },
+  trangThaiDungLai: {
+    backgroundColor: '#EFF6FF',
+    borderColor: colors.nhan,
+    borderWidth: 1.5,
+    borderRadius: kichThuoc.bo,
+    padding: 12,
+    marginBottom: kichThuoc.khoangCach,
+  },
+  chuDungLai: { fontSize: fontSize.toiThieu, fontWeight: '700', color: colors.nhan },
   nhom: { marginBottom: kichThuoc.khoangCach },
   nhan: { fontSize: fontSize.toiThieu, fontWeight: '600', color: colors.chu, marginBottom: 4 },
   hangChon: { flexDirection: 'row', gap: 8, alignItems: 'center' },
@@ -417,6 +451,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dongDangChon: { borderColor: colors.nhan, borderWidth: 2, backgroundColor: '#EFF6FF' },
+  dongChonVai: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   tenDongChon: { fontSize: fontSize.vua, fontWeight: '700', color: colors.chu },
   phuDongChon: { fontSize: fontSize.toiThieu, color: colors.chuPhu, marginTop: 2 },
   chuTrong: { fontSize: fontSize.toiThieu, color: colors.chuPhu, textAlign: 'center', padding: 16 },

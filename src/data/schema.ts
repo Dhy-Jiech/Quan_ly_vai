@@ -1,16 +1,43 @@
-/** Lược đồ SQLite v1 theo ban_thiet_ke.html / SRS. */
-export const SCHEMA_VERSION = 1;
+/** Lược đồ SQLite v3 theo SRS + ten_don, anh_uri và đảm bảo đủ cột lan_tinh. */
+export const SCHEMA_VERSION = 3;
 
 /** Thứ tự cha → con (an toàn cho khoá ngoại khi nhập); xóa theo thứ tự ngược. */
 export const BACKUP_TABLES: { ten: string; cot: string[] }[] = [
   { ten: 'khach_hang', cot: ['id', 'ten', 'tao_luc'] },
   {
     ten: 'vai',
-    cot: ['id', 'ten', 'mau', 'loai', 'co_chieu', 'kho_mac_dinh_cm', 'don_gia', 'hao_hut_pct', 'du_phong_cm', 'an', 'tao_luc', 'sua_luc'],
+    cot: [
+      'id',
+      'ten',
+      'mau',
+      'loai',
+      'co_chieu',
+      'kho_mac_dinh_cm',
+      'don_gia',
+      'hao_hut_pct',
+      'du_phong_cm',
+      'an',
+      'anh_uri',
+      'tao_luc',
+      'sua_luc',
+    ],
   },
   {
     ten: 'don_hang',
-    cot: ['id', 'khach_hang_id', 'vai_id', 'kho_cm', 'k_cm', 'hao_hut_pct', 'du_phong_cm', 'trang_thai', 'ghi_chu', 'tao_luc', 'sua_luc'],
+    cot: [
+      'id',
+      'khach_hang_id',
+      'vai_id',
+      'ten_don',
+      'kho_cm',
+      'k_cm',
+      'hao_hut_pct',
+      'du_phong_cm',
+      'trang_thai',
+      'ghi_chu',
+      'tao_luc',
+      'sua_luc',
+    ],
   },
   {
     ten: 'hang_muc',
@@ -122,5 +149,27 @@ export const SCHEMA_V1: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_lan_tinh_tinh_luc ON lan_tinh(tinh_luc DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_khach_hang_ten ON khach_hang(ten COLLATE NOCASE)`,
   `CREATE INDEX IF NOT EXISTS idx_vai_an_ten_mau ON vai(an, ten COLLATE NOCASE, mau COLLATE NOCASE)`,
+];
+
+/** Migration v1 → v2: thêm tên đơn hàng và đường dẫn ảnh vải, giữ nguyên dữ liệu cũ. */
+export const MIGRATION_V2: string[] = [
+  `ALTER TABLE don_hang ADD COLUMN ten_don TEXT NOT NULL DEFAULT ''`,
+  `CREATE INDEX IF NOT EXISTS idx_don_hang_ten_don ON don_hang(ten_don COLLATE NOCASE)`,
+  `ALTER TABLE vai ADD COLUMN anh_uri TEXT NOT NULL DEFAULT ''`,
+];
+
+/** Các cột bắt buộc của bảng lan_tinh (vá cho máy đã cài bản v1 cũ chỉ có 4 cột). */
+export const LAN_TINH_EXTRA_COLUMNS: { name: string; ddl: string }[] = [
+  { name: 'vai_ten', ddl: `ALTER TABLE lan_tinh ADD COLUMN vai_ten TEXT NOT NULL DEFAULT ''` },
+  { name: 'vai_mau', ddl: `ALTER TABLE lan_tinh ADD COLUMN vai_mau TEXT NOT NULL DEFAULT ''` },
+  { name: 'don_gia', ddl: `ALTER TABLE lan_tinh ADD COLUMN don_gia INTEGER NOT NULL DEFAULT 0` },
+  { name: 'kho_cm', ddl: `ALTER TABLE lan_tinh ADD COLUMN kho_cm REAL NOT NULL DEFAULT 145` },
+  { name: 'k_cm', ddl: `ALTER TABLE lan_tinh ADD COLUMN k_cm REAL NOT NULL DEFAULT 0` },
+  { name: 'hao_hut_pct', ddl: `ALTER TABLE lan_tinh ADD COLUMN hao_hut_pct REAL NOT NULL DEFAULT 0` },
+  { name: 'du_phong_cm', ddl: `ALTER TABLE lan_tinh ADD COLUMN du_phong_cm REAL NOT NULL DEFAULT 0` },
+  { name: 'tong_dien_tich_cm2', ddl: `ALTER TABLE lan_tinh ADD COLUMN tong_dien_tich_cm2 REAL NOT NULL DEFAULT 0` },
+  { name: 'met_tho', ddl: `ALTER TABLE lan_tinh ADD COLUMN met_tho REAL NOT NULL DEFAULT 0` },
+  { name: 'met_can_mua', ddl: `ALTER TABLE lan_tinh ADD COLUMN met_can_mua REAL NOT NULL DEFAULT 0` },
+  { name: 'thanh_tien', ddl: `ALTER TABLE lan_tinh ADD COLUMN thanh_tien INTEGER NOT NULL DEFAULT 0` },
 ];
 

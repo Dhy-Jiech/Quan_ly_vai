@@ -6,29 +6,37 @@ import { taoDbTest } from './testDb';
 
 const vai = (o: Partial<VaiInput> = {}): VaiInput => ({
   ten: 'Nhung',
-  mau: 'Xám',
   loai: 'VAI',
   coChieu: false,
   khoMacDinhCm: 145,
   donGia: 120000,
-  haoHutPct: 5,
-  duPhongCm: 0,
+  anhUri: '',
   ...o,
 });
 
-async function taoDon(raw: import('better-sqlite3').Database, khachId: number, vaiId: number) {
+async function taoDon(raw: import('node:sqlite').DatabaseSync, khachId: number, vaiId: number) {
   raw
     .prepare(`INSERT INTO don_hang(khach_hang_id,vai_id,kho_cm,tao_luc,sua_luc) VALUES (?,?,145,'x','x')`)
     .run(khachId, vaiId);
 }
 
 describe('vaiRepo', () => {
-  it('thêm, sửa, đọc', async () => {
+  it('thêm, sửa, đọc kèm anhUri và giá trị mặc định mau/haoHut/duPhong', async () => {
     const { db } = await taoDbTest();
-    const id = await themVai(db, vai());
-    await suaVai(db, id, vai({ donGia: 130000, coChieu: true }));
+    const id = await themVai(db, vai({ anhUri: 'file:///vai-1.jpg' }));
+    await suaVai(db, id, vai({ donGia: 130000, coChieu: true, anhUri: 'file:///vai-2.jpg' }));
     const v = await getVai(db, id);
-    expect(v).toMatchObject({ ten: 'Nhung', donGia: 130000, coChieu: true, an: false, soDon: 0 });
+    expect(v).toMatchObject({
+      ten: 'Nhung',
+      mau: '',
+      donGia: 130000,
+      coChieu: true,
+      haoHutPct: 0,
+      duPhongCm: 0,
+      anhUri: 'file:///vai-2.jpg',
+      an: false,
+      soDon: 0,
+    });
   });
 
   it('validate: tên trống, khổ ≤ 0, hao hụt > 100, đơn giá âm/không nguyên', async () => {
@@ -42,12 +50,12 @@ describe('vaiRepo', () => {
     expect(await listVai(db)).toHaveLength(0);
   });
 
-  it('tìm theo tên/màu không phân biệt dấu, ẩn/hiện', async () => {
+  it('tìm theo tên vải không phân biệt dấu, ẩn/hiện', async () => {
     const { db } = await taoDbTest();
-    const a = await themVai(db, vai({ ten: 'Da bò', mau: 'Đen', loai: 'DA' }));
-    await themVai(db, vai({ ten: 'Nỉ', mau: 'Xanh' }));
-    expect((await listVai(db, { tuKhoa: 'den' })).map((v) => v.ten)).toEqual(['Da bò']);
-    expect((await listVai(db, { tuKhoa: 'ni' })).map((v) => v.ten)).toEqual(['Nỉ']);
+    const a = await themVai(db, vai({ ten: 'Da bò đen', loai: 'DA' }));
+    await themVai(db, vai({ ten: 'Nỉ xanh' }));
+    expect((await listVai(db, { tuKhoa: 'da bo' })).map((v) => v.ten)).toEqual(['Da bò đen']);
+    expect((await listVai(db, { tuKhoa: 'ni' })).map((v) => v.ten)).toEqual(['Nỉ xanh']);
     await datAnVai(db, a, true);
     expect(await listVai(db)).toHaveLength(1);
     expect(await listVai(db, { hienDaAn: true })).toHaveLength(2);

@@ -21,40 +21,43 @@ function gom(...ds: [number, string][]): string[] {
 
 export interface VaiInput {
   ten: string;
-  mau: string;
+  mau?: string;
   loai: 'VAI' | 'DA';
   coChieu: boolean;
   khoMacDinhCm: number;
   donGia: number;
-  haoHutPct: number;
-  duPhongCm: number;
+  haoHutPct?: number;
+  duPhongCm?: number;
+  anhUri?: string;
 }
 
-/** FR-VAI: tên bắt buộc, khổ > 0, đơn giá ≥ 0 (nguyên đồng), hao hụt 0–100, dự phòng ≥ 0. */
+/** FR-VAI: tên bắt buộc, khổ > 0, đơn giá ≥ 0 (nguyên đồng). haoHutPct/duPhongCm nếu truyền thì phải hợp lệ. */
 export function kiemTraVai(v: VaiInput): string[] {
   const loi: string[] = [];
   if (v.ten.trim() === '') loi.push('Tên vải không được để trống');
   const kho = kiemTraSoDuong(v.khoMacDinhCm, 'Khổ vải');
   if (kho) loi.push(kho);
   if (!Number.isInteger(v.donGia) || v.donGia < 0) loi.push('Đơn giá phải là số nguyên đồng, không âm');
-  if (!(v.haoHutPct >= 0 && v.haoHutPct <= 100)) loi.push('Hao hụt phải từ 0 đến 100%');
-  if (!(Number.isFinite(v.duPhongCm) && v.duPhongCm >= 0)) loi.push('Dự phòng không được âm');
+  if (v.haoHutPct !== undefined && !(v.haoHutPct >= 0 && v.haoHutPct <= 100)) {
+    loi.push('Hao hụt phải từ 0 đến 100%');
+  }
+  if (v.duPhongCm !== undefined && !(Number.isFinite(v.duPhongCm) && v.duPhongCm >= 0)) {
+    loi.push('Dự phòng không được âm');
+  }
   return loi;
 }
 
 /** Dữ liệu thô từ form vải (chuỗi người dùng gõ). */
 export interface FormVai {
   ten: string;
-  mau: string;
+  anhUri: string;
   loai: 'VAI' | 'DA';
   coChieu: boolean;
   kho: string;
   donGia: string;
-  haoHut: string;
-  duPhong: string;
 }
 
-export type LoiFormVai = Partial<Record<'ten' | 'kho' | 'donGia' | 'haoHut' | 'duPhong', string>>;
+export type LoiFormVai = Partial<Record<'ten' | 'kho' | 'donGia', string>>;
 
 /** Phân tích form vải: trả lỗi theo từng ô, hoặc giá trị hợp lệ. */
 export function phanTichFormVai(f: FormVai): { loi: LoiFormVai; giaTri: VaiInput | null } {
@@ -71,26 +74,16 @@ export function phanTichFormVai(f: FormVai): { loi: LoiFormVai; giaTri: VaiInput
   else if (gia < 0) loi.donGia = 'Đơn giá không được âm';
   else if (!Number.isInteger(gia)) loi.donGia = 'Đơn giá phải là số nguyên đồng';
 
-  const hao = so(f.haoHut);
-  if (hao === null) loi.haoHut = 'Nhập hao hụt (%)';
-  else if (hao < 0 || hao > 100) loi.haoHut = 'Hao hụt phải từ 0 đến 100';
-
-  const dp = so(f.duPhong);
-  if (dp === null) loi.duPhong = 'Nhập dự phòng (cm), nhập 0 nếu không có';
-  else if (dp < 0) loi.duPhong = 'Dự phòng không được âm';
-
   if (Object.keys(loi).length > 0) return { loi, giaTri: null };
   return {
     loi,
     giaTri: {
       ten: f.ten.trim(),
-      mau: f.mau.trim(),
+      anhUri: f.anhUri.trim(),
       loai: f.loai,
       coChieu: f.coChieu,
       khoMacDinhCm: kho as number,
       donGia: gia as number,
-      haoHutPct: hao as number,
-      duPhongCm: dp as number,
     },
   };
 }

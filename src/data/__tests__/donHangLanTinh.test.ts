@@ -5,6 +5,7 @@ import {
   luuHangMuc,
   suaDonHang,
   taoDonHang,
+  taoDonHangKemHangMuc,
   xoaDonHang,
 } from '../repositories/donHangRepo';
 import { themKhach } from '../repositories/khachRepo';
@@ -31,6 +32,7 @@ describe('donHangRepo & lanTinhRepo', () => {
     const don1 = await taoDonHang(db, {
       khachHangId: kh1,
       vaiId,
+      tenDon: 'Bộ góc phòng khách',
       khoCm: 145,
       kCm: 2,
       haoHutPct: 0,
@@ -40,6 +42,7 @@ describe('donHangRepo & lanTinhRepo', () => {
     const don2 = await taoDonHang(db, {
       khachHangId: kh2,
       vaiId,
+      tenDon: 'Đệm ghế ăn',
       khoCm: 145,
       kCm: 2,
       haoHutPct: 5,
@@ -54,13 +57,15 @@ describe('donHangRepo & lanTinhRepo', () => {
     const dsAll = await listDonHang(db);
     expect(dsAll).toHaveLength(2);
     const d1 = dsAll.find((d) => d.id === don1)!;
+    expect(d1.tenDon).toBe('Bộ góc phòng khách');
     expect(d1.soHangMuc).toBe(1);
     expect(d1.metCanMua).toBe(2.2);
     expect(d1.trangThai).toBe('CHUA_CAT');
 
-    // Tìm không dấu
-    const dsTim = await listDonHang(db, { tuKhoa: 'tung' });
-    expect(dsTim.map((d) => d.id)).toEqual([don1]);
+    // Tìm theo tên khách HOẶC tên đơn (không phân biệt hoa thường/dấu)
+    expect((await listDonHang(db, { tuKhoa: 'tung' })).map((d) => d.id)).toEqual([don1]);
+    expect((await listDonHang(db, { tuKhoa: 'BO GOC' })).map((d) => d.id)).toEqual([don1]);
+    expect((await listDonHang(db, { tuKhoa: 'ghe an' })).map((d) => d.id)).toEqual([don2]);
 
     // Đổi trạng thái 1 chạm
     await doiTrangThaiDon(db, don1, 'DA_CAT');
@@ -71,6 +76,7 @@ describe('donHangRepo & lanTinhRepo', () => {
     await suaDonHang(db, don1, {
       khachHangId: kh1,
       vaiId,
+      tenDon: 'Bộ góc tầng 2',
       khoCm: 150,
       kCm: 2,
       haoHutPct: 0,
@@ -78,6 +84,7 @@ describe('donHangRepo & lanTinhRepo', () => {
       ghiChu: 'Đổi khổ 150',
     });
     const d1After = await getDonHang(db, don1);
+    expect(d1After?.tenDon).toBe('Bộ góc tầng 2');
     expect(d1After?.khoCm).toBe(150);
     expect(d1After?.ghiChu).toBe('Đổi khổ 150');
   });
@@ -142,7 +149,7 @@ describe('donHangRepo & lanTinhRepo', () => {
 
     const snap = await getLanTinh(db, snapId);
     expect(snap?.vaiTen).toBe('Nỉ Hàn');
-    expect(snap?.vaiMau).toBe('Kem');
+    expect(snap?.vaiMau).toBe('');
     expect(snap?.donGia).toBe(120000);
     expect(snap?.metCanMua).toBe(2.2);
     expect(snap?.thanhTien).toBe(264000);
@@ -214,6 +221,72 @@ describe('donHangRepo & lanTinhRepo', () => {
     // Bản chụp cũ hoàn toàn bất biến
     const snap1Sau = await getLanTinh(db, snap1Id);
     expect(snap1Sau).toEqual(snap1Truoc);
+  });
+
+  it('taoDonHangKemHangMuc tạo đơn mới trong 1 transaction, giữ nguyên đơn cũ & lịch sử cũ', async () => {
+    const { db } = await taoDbTest();
+    const kh1 = await themKhach(db, 'Anh Cu');
+    const kh2 = await themKhach(db, 'Chị Moi');
+    const vaiId = await themVai(db, {
+      ten: 'Nhung',
+      loai: 'VAI',
+      coChieu: false,
+      khoMacDinhCm: 145,
+      donGia: 120000,
+    });
+    const donCu = await taoDonHang(db, {
+      khachHangId: kh1,
+      vaiId,
+      tenDon: 'Đơn cũ',
+      khoCm: 145,
+      kCm: 2,
+      haoHutPct: 5,
+      duPhongCm: 0,
+    });
+    await luuHangMuc(db, donCu, [
+      { loai: 'HOP', ten: 'Văng dài', soLuong: 1, dai: 180, rong: 60, cao: 15 },
+      { loai: 'GOI', ten: 'Gối', soLuong: 2, dai: 50, rong: 40 },
+    ]);
+    const snapId = await saveSnapshot(db, donCu);
+    const snap = (await getLanTinh(db, snapId))!;
+
+    // Tạo đơn mới từ kích thước trong bản chụp
+    const donMoi = await taoDonHangKemHangMuc(
+      db,
+      {
+        khachHangId: kh2,
+        vaiId,
+        tenDon: 'Đơn mới dùng lại',
+        khoCm: 150,
+        kCm: 2,
+        haoHutPct: 5,
+        duPhongCm: 0,
+      },
+      snap.chiTiet.hangMuc,
+    );
+
+    expect(donMoi).not.toBe(donCu);
+    const chiTietMoi = await getDonHang(db, donMoi);
+    expect(chiTietMoi?.tenDon).toBe('Đơn mới dùng lại');
+    expect(chiTietMoi?.tenKhach).toBe('Chị Moi');
+    expect(chiTietMoi?.trangThai).toBe('CHUA_CAT');
+    expect(chiTietMoi?.hangMuc).toHaveLength(2);
+    expect(chiTietMoi?.hangMuc[0].ten).toBe('Văng dài');
+
+    // Đơn cũ và lịch sử cũ giữ nguyên 100%
+    const chiTietCu = await getDonHang(db, donCu);
+    expect(chiTietCu?.tenDon).toBe('Đơn cũ');
+    expect(await listLanTinh(db)).toHaveLength(1);
+
+    // Lỗi hạng mục -> rollback, không tạo đơn rỗng
+    await expect(
+      taoDonHangKemHangMuc(
+        db,
+        { khachHangId: kh2, vaiId, tenDon: 'Đơn lỗi', khoCm: 145, kCm: 2, haoHutPct: 5, duPhongCm: 0 },
+        [{ loai: 'HOP', ten: 'Lỗi', soLuong: 1, dai: -10, rong: 50, cao: 15 }],
+      ),
+    ).rejects.toThrow();
+    expect(await listDonHang(db)).toHaveLength(2);
   });
 });
 

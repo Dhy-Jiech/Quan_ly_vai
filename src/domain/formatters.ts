@@ -53,3 +53,15 @@ export function formatM2(cm2: number): string {
   const text = String(Math.round((cm2 / 10000) * 100) / 100).replace('.', ',');
   return `${text} m²`;
 }
+
+/**
+ * Phiếu gửi Zalo đúng 2 dòng (không còn trường màu vải):
+ *   Vải: {vaiTen}
+ *   Cần mua: {metCanMua dạng dấu phẩy} m
+ */
+export function buildZaloSlip(vaiTen: string, metCanMua: number): string;
+export function buildZaloSlip(vaiTen: string, vaiMau: string, metCanMua: number): string;
+export function buildZaloSlip(vaiTen: string, arg2: number | string, arg3?: number): string {
+  const metCanMua = typeof arg2 === 'number' ? arg2 : (arg3 as number);
+  return `Vải: ${vaiTen}\nCần mua: ${formatMeters(metCanMua)}`;
+}

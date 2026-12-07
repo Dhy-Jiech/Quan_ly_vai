@@ -14,13 +14,15 @@ import { thongBaoLoi } from '../../../src/data/errors';
 import { getDonHang, luuHangMuc, type DonHangChiTiet } from '../../../src/data/repositories/donHangRepo';
 import { tinhDon } from '../../../src/domain/calculator';
 import { formatMeters, formatSo, parseVietnameseDecimal } from '../../../src/domain/formatters';
-import { taoTuMau, type MaMau } from '../../../src/domain/templates';
+import { taoTuMau, tinhGoiYChieuDai, type GoiYChieuDai, type MaMau } from '../../../src/domain/templates';
 import type { HangMuc, LoaiHangMuc } from '../../../src/domain/types';
 import { kiemTraHangMuc } from '../../../src/domain/validators';
 import { Banner } from '../../../src/ui/components/Banner';
 import { ConfirmDialog } from '../../../src/ui/components/ConfirmDialog';
 import { DecimalInput } from '../../../src/ui/components/DecimalInput';
 import { FormModal } from '../../../src/ui/components/FormModal';
+import { GoiDiagram } from '../../../src/ui/components/GoiDiagram';
+import { HopDiagram } from '../../../src/ui/components/HopDiagram';
 import { PrimaryButton } from '../../../src/ui/components/PrimaryButton';
 import { SecondaryButton } from '../../../src/ui/components/SecondaryButton';
 import { SwitchRow } from '../../../src/ui/components/SwitchRow';
@@ -46,8 +48,9 @@ interface HangMucNhap {
   nhapDu6Canh: boolean;
   d: string;
   e: string;
-  // Gợi ý bộ liền
+  // Gợi ý bộ góc / bộ rời
   goiYDaiBangCanhF?: boolean;
+  goiYDaiTheo?: GoiYChieuDai;
   daSuaDaiThuCong?: boolean;
 }
 
@@ -229,6 +232,7 @@ export default function HangMucScreen() {
       d: '',
       e: '',
       goiYDaiBangCanhF: m.goiYDaiBangCanhF,
+      goiYDaiTheo: m.goiYDaiTheo,
       daSuaDaiThuCong: false,
     }));
     setItems(moi);
@@ -271,7 +275,7 @@ export default function HangMucScreen() {
   const capNhatItem = (key: string, patch: Partial<HangMucNhap>) => {
     setItems((prev) => {
       const next = prev.map((it) => (it.key === key ? { ...it, ...patch } : it));
-      // Nếu đang gõ cạnh F của Văng L → tự động gợi ý chiều dài Tựa bộ liền (chưa sửa thủ công)
+      // Nếu đang gõ cạnh F của Góc L → tự động gợi ý chiều dài Tựa góc (chưa sửa thủ công)
       if (patch.f !== undefined) {
         const changed = next.find((it) => it.key === key);
         if (changed?.loai === 'L') {
@@ -279,6 +283,20 @@ export default function HangMucScreen() {
           if (fVal != null && fVal > 0) {
             return next.map((it) =>
               it.goiYDaiBangCanhF && !it.daSuaDaiThuCong ? { ...it, dai: patch.f ?? '' } : it,
+            );
+          }
+        }
+      }
+      // Nếu đang gõ chiều dài của Văng nguồn → tự động tính chiều dài Tựa tương ứng (chia 2 hoặc chia 3)
+      if (patch.dai !== undefined) {
+        const changed = next.find((it) => it.key === key);
+        if (changed?.loai === 'HOP') {
+          const daiVal = parseVietnameseDecimal(patch.dai);
+          if (daiVal != null && daiVal > 0) {
+            return next.map((it) =>
+              it.goiYDaiTheo && it.goiYDaiTheo.nguonTen.trim() === changed.ten.trim() && !it.daSuaDaiThuCong
+                ? { ...it, dai: formatSo(tinhGoiYChieuDai(daiVal, it.goiYDaiTheo.chia)) }
+                : it,
             );
           }
         }
@@ -407,16 +425,17 @@ export default function HangMucScreen() {
       ? `Xem kết quả tính (tạm tính: ${formatMeters(ketQuaKiemTra.tamTinhMet)}) →`
       : 'Xem kết quả tính →';
 
+  const tieuDeDon = don ? don.tenDon.trim() || don.tenKhach : '';
+
   return (
     <KeyboardAvoidingView style={styles.nen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: don ? `Hạng mục · ${don.tenKhach}` : 'Hạng mục' }} />
+      <Stack.Screen options={{ title: tieuDeDon ? `Hạng mục · ${tieuDeDon}` : 'Hạng mục' }} />
 
       {don ? (
         <View style={styles.thanhDon}>
           <View style={styles.cotThongTinDon}>
             <Text style={styles.tenDon} numberOfLines={1}>
-              {don.tenVai}
-              {don.mauVai ? ` · ${don.mauVai}` : ''} · Khổ {formatSo(don.khoCm)} cm
+              {don.tenVai} · Khổ {formatSo(don.khoCm)} cm
             </Text>
             <Text style={styles.phuDon}>
               k = {formatSo(don.kCm)} cm · Hao {formatSo(don.haoHutPct)}% · DP {formatSo(don.duPhongCm)} cm
@@ -435,8 +454,8 @@ export default function HangMucScreen() {
       <ScrollView contentContainerStyle={styles.noiDung} keyboardShouldPersistTaps="handled">
         {/* Thanh chip chọn mẫu / thêm lẻ */}
         <View style={styles.hangChip}>
-          <Pressable onPress={() => onChonMau('BO_LIEN')} style={styles.chipMau} accessibilityRole="button">
-            <Text style={styles.chuChipMau}>Mẫu Bộ liền</Text>
+          <Pressable onPress={() => onChonMau('BO_GOC')} style={styles.chipMau} accessibilityRole="button">
+            <Text style={styles.chuChipMau}>Mẫu Bộ góc</Text>
           </Pressable>
           <Pressable onPress={() => onChonMau('BO_ROI')} style={styles.chipMau} accessibilityRole="button">
             <Text style={styles.chuChipMau}>Mẫu Bộ rời</Text>
@@ -475,7 +494,7 @@ export default function HangMucScreen() {
         {activeItems.length === 0 ? (
           <View style={styles.trong}>
             <Text style={styles.chuTrong}>
-              Chưa có hạng mục nào. Chọn "Mẫu Bộ liền", "Mẫu Bộ rời" hoặc "+ Thêm lẻ" ở trên.
+              Chưa có hạng mục nào. Chọn "Mẫu Bộ góc", "Mẫu Bộ rời" hoặc "+ Thêm lẻ" ở trên.
             </Text>
           </View>
         ) : (
@@ -533,6 +552,7 @@ export default function HangMucScreen() {
 
                 {item.loai === 'HOP' ? (
                   <>
+                    <HopDiagram dai={item.dai} rong={item.rong} cao={item.cao} />
                     <View style={styles.luoi3}>
                       <View style={styles.cot}>
                         <DecimalInput
@@ -561,7 +581,12 @@ export default function HangMucScreen() {
                     </View>
                     {item.goiYDaiBangCanhF ? (
                       <Text style={styles.ghiChuNho}>
-                        Gợi ý: chiều dài Tựa bộ liền tự lấy bằng cạnh F của Văng L (có thể sửa tự do).
+                        Gợi ý: chiều dài Tựa góc tự lấy bằng cạnh F của Góc L (có thể sửa tự do).
+                      </Text>
+                    ) : null}
+                    {item.goiYDaiTheo ? (
+                      <Text style={styles.ghiChuNho}>
+                        Gợi ý: chiều dài tự tính = Dài &quot;{item.goiYDaiTheo.nguonTen}&quot; ÷ {item.goiYDaiTheo.chia} (có thể sửa tự do).
                       </Text>
                     ) : null}
                   </>
@@ -631,6 +656,7 @@ export default function HangMucScreen() {
 
                 {item.loai === 'GOI' ? (
                   <>
+                    <GoiDiagram dai={item.dai} rong={item.rong} />
                     <View style={styles.luoi2}>
                       <View style={styles.cot}>
                         <DecimalInput nhan="Dài (vải cắt)" donVi="cm" value={item.dai} onChangeText={(t) => capNhatItem(item.key, { dai: t })} />

@@ -76,21 +76,26 @@ export default function DonScreen() {
   const renderItem = useCallback(
     ({ item }: { item: DonHangTomTat }) => {
       const daCat = item.trangThai === 'DA_CAT';
-      const vaiMoTa = [item.tenVai, item.mauVai].filter(Boolean).join(' · ');
+      const coTenDon = item.tenDon.trim() !== '';
       return (
         <Pressable
           onPress={() => router.push(`/don/${item.id}/hang-muc`)}
           style={styles.the}
           accessibilityRole="button"
-          accessibilityLabel={`Mở đơn của ${item.tenKhach}`}
+          accessibilityLabel={`Mở đơn ${coTenDon ? item.tenDon : item.tenKhach}`}
         >
           <View style={styles.hangTren}>
             <View style={styles.cotTrai}>
-              <Text style={styles.tenKhach} numberOfLines={1}>
-                {item.tenKhach}
+              <Text style={styles.tenKhach} numberOfLines={2}>
+                {coTenDon ? item.tenDon : item.tenKhach}
               </Text>
+              {coTenDon ? (
+                <Text style={styles.tenKhachPhu} numberOfLines={1}>
+                  Khách: {item.tenKhach}
+                </Text>
+              ) : null}
               <Text style={styles.moTaVai} numberOfLines={2}>
-                {vaiMoTa} · Khổ {formatSo(item.khoCm)} cm
+                {item.tenVai} · Khổ {formatSo(item.khoCm)} cm
               </Text>
             </View>
             <Pressable
@@ -149,7 +154,7 @@ export default function DonScreen() {
         <TextField
           value={tuKhoa}
           onChangeText={setTuKhoa}
-          placeholder="Tìm theo tên khách hàng..."
+          placeholder="Tìm theo tên đơn hoặc tên khách..."
         />
         <View style={styles.hangChip}>
           {CHIP_TRANG_THAI.map((c) => {
@@ -251,6 +256,7 @@ const styles = StyleSheet.create({
   hangTren: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   cotTrai: { flex: 1, gap: 4 },
   tenKhach: { fontSize: fontSize.vua, fontWeight: '700', color: colors.chu },
+  tenKhachPhu: { fontSize: fontSize.toiThieu, fontWeight: '600', color: colors.chu },
   moTaVai: { fontSize: fontSize.toiThieu, color: colors.chuPhu },
   nutTrangThai: {
     minHeight: 44,

@@ -72,6 +72,12 @@ export async function exportBackupJson(
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isCell = (v: unknown): v is Cell => v === null || typeof v === 'string' || typeof v === 'number';
 
+/** Cột bổ sung từ schema v2: khi nhập file sao lưu v1 sẽ tự điền giá trị mặc định. */
+const V1_DEFAULT_COLUMNS: Record<string, Record<string, Cell>> = {
+  don_hang: { ten_don: '' },
+  vai: { anh_uri: '' },
+};
+
 /** Kiểm tra cấu trúc file; ném LoiDuLieu (tiếng Việt) nếu không hợp lệ. Chưa đụng tới CSDL. */
 export function parseBackup(text: string): ParsedBackup {
   let raw: unknown;
@@ -84,23 +90,33 @@ export function parseBackup(text: string): ParsedBackup {
   if (typeof raw.formatVersion !== 'number' || raw.formatVersion > BACKUP_FORMAT_VERSION) {
     throw new LoiDuLieu('File sao lưu có định dạng mới hơn, hãy cập nhật ứng dụng');
   }
-  if (typeof raw.schemaVersion !== 'number' || raw.schemaVersion > SCHEMA_VERSION) {
+  if (typeof raw.schemaVersion !== 'number' || raw.schemaVersion < 1 || raw.schemaVersion > SCHEMA_VERSION) {
     throw new LoiDuLieu('File sao lưu từ phiên bản ứng dụng mới hơn, hãy cập nhật ứng dụng');
   }
   if (!isObj(raw.tables)) throw new LoiDuLieu('File sao lưu thiếu dữ liệu bảng');
 
+  const isV1 = raw.schemaVersion === 1;
   const tables: Record<string, Row[]> = {};
   for (const t of BACKUP_TABLES) {
     const rows = raw.tables[t.ten];
     if (!Array.isArray(rows)) throw new LoiDuLieu(`File sao lưu thiếu bảng "${t.ten}"`);
-    rows.forEach((r, i) => {
+    const v1Defaults = isV1 ? V1_DEFAULT_COLUMNS[t.ten] : undefined;
+    tables[t.ten] = rows.map((r, i) => {
       if (!isObj(r)) throw new LoiDuLieu(`Bảng "${t.ten}" dòng ${i + 1} sai cấu trúc`);
+      const normalized: Row = {};
       for (const c of t.cot) {
-        if (!(c in r)) throw new LoiDuLieu(`Bảng "${t.ten}" dòng ${i + 1} thiếu cột "${c}"`);
+        if (!(c in r)) {
+          if (v1Defaults && c in v1Defaults) {
+            normalized[c] = v1Defaults[c];
+            continue;
+          }
+          throw new LoiDuLieu(`Bảng "${t.ten}" dòng ${i + 1} thiếu cột "${c}"`);
+        }
         if (!isCell(r[c])) throw new LoiDuLieu(`Bảng "${t.ten}" dòng ${i + 1} cột "${c}" sai kiểu`);
+        normalized[c] = r[c];
       }
+      return normalized;
     });
-    tables[t.ten] = rows as Row[];
   }
 
   const exportedAt = typeof raw.exportedAt === 'string' ? raw.exportedAt : '';
